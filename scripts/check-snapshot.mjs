@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { TextDecoder } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const versionPath = resolve(repositoryRoot, 'VERSION');
-const snapshotPath = resolve(repositoryRoot, 'openapi/openapi.json');
-const hashPath = resolve(repositoryRoot, 'openapi.sha256');
+const modulePath = fileURLToPath(import.meta.url);
+const repositoryRoot = resolve(dirname(modulePath), '..');
 const httpMethods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 function invariant(condition, message) {
   if (!condition) {
@@ -15,23 +16,37 @@ function invariant(condition, message) {
   }
 }
 
-async function readRequired(path, invariantName, options) {
+async function readRequired(path, invariantName) {
   try {
-    return await readFile(path, options);
+    return await readFile(path);
   } catch (error) {
     throw new Error(`Invariant violated: ${invariantName} must be readable (${error.message})`);
   }
 }
 
-async function loadSnapshot() {
+function decodeUtf8(bytes, invariantName) {
+  let text;
+  try {
+    text = utf8Decoder.decode(bytes);
+  } catch (error) {
+    throw new Error(`Invariant violated: ${invariantName} must be valid UTF-8 (${error.message})`);
+  }
+  invariant(!text.startsWith('\uFEFF'), `${invariantName} must not begin with UTF-8 BOM`);
+  return text;
+}
+
+async function validateSnapshot(root) {
+  const versionPath = resolve(root, 'VERSION');
+  const snapshotPath = resolve(root, 'openapi/openapi.json');
   const [versionBytes, snapshotBytes] = await Promise.all([
     readRequired(versionPath, 'VERSION'),
     readRequired(snapshotPath, 'openapi/openapi.json'),
   ]);
 
+  const snapshotText = decodeUtf8(snapshotBytes, 'openapi/openapi.json');
   let openapi;
   try {
-    openapi = JSON.parse(snapshotBytes.toString('utf8'));
+    openapi = JSON.parse(snapshotText);
   } catch (error) {
     throw new Error(`Invariant violated: openapi/openapi.json must be valid JSON (${error.message})`);
   }
@@ -45,9 +60,16 @@ async function loadSnapshot() {
     info !== null && typeof info === 'object' && !Array.isArray(info),
     'openapi.info must be an object',
   );
+  invariant(
+    typeof info.version === 'string' && info.version.length > 0,
+    'openapi.info.version must be a non-empty string',
+  );
 
-  const version = versionBytes.toString('utf8').trim();
-  invariant(version === info.version, 'VERSION must equal openapi.info.version');
+  const versionText = decodeUtf8(versionBytes, 'VERSION');
+  invariant(
+    versionText === `${info.version}\n`,
+    'VERSION must equal openapi.info.version followed by one LF newline',
+  );
   invariant(openapi.openapi === '3.1.0', 'openapi.openapi must equal 3.1.0');
   invariant(
     openapi.servers?.[0]?.url === 'https://vedismm.ru/api/v1',
@@ -57,8 +79,8 @@ async function loadSnapshot() {
   const paths = openapi.paths;
   invariant(paths && typeof paths === 'object' && !Array.isArray(paths), 'openapi.paths must be an object');
   invariant(
-    !Object.keys(paths).some((path) => path.startsWith('/admin')),
-    'no path may begin with /admin',
+    !Object.keys(paths).some((path) => path === '/admin' || path.startsWith('/admin/')),
+    'no path may equal /admin or begin with /admin/',
   );
 
   const operations = [];
@@ -87,12 +109,29 @@ async function loadSnapshot() {
   invariant(new Set(operationIds).size === 83, 'all 83 operationId values must be unique');
 
   return {
-    digest: createHash('sha256').update(snapshotBytes).digest('hex'),
+    version: info.version,
+    sha256: createHash('sha256').update(snapshotBytes).digest('hex'),
     operationCount: operations.length,
   };
 }
 
-async function writeHashAtomically(digest) {
+export async function checkSnapshot(root) {
+  const result = await validateSnapshot(resolve(root));
+  const hashBytes = await readRequired(resolve(root, 'openapi.sha256'), 'openapi.sha256');
+  const recordedHash = decodeUtf8(hashBytes, 'openapi.sha256');
+  invariant(
+    recordedHash.length === 65 && /^[0-9a-f]{64}\n$/.test(recordedHash),
+    'openapi.sha256 must contain exactly 64 lowercase hexadecimal characters followed by one LF newline',
+  );
+  invariant(
+    recordedHash === `${result.sha256}\n`,
+    'snapshot SHA-256 mismatch: openapi.sha256 must equal the SHA-256 of the exact openapi/openapi.json bytes',
+  );
+  return result;
+}
+
+async function writeHashAtomically(root, digest) {
+  const hashPath = resolve(root, 'openapi.sha256');
   const temporaryPath = `${hashPath}.tmp-${process.pid}-${randomUUID()}`;
   try {
     await writeFile(temporaryPath, `${digest}\n`, { encoding: 'utf8', flag: 'wx' });
@@ -109,22 +148,29 @@ async function main() {
     'arguments must be empty or exactly --write-hash',
   );
 
-  const { digest, operationCount } = await loadSnapshot();
   if (arguments_[0] === '--write-hash') {
-    await writeHashAtomically(digest);
+    const { sha256 } = await validateSnapshot(repositoryRoot);
+    await writeHashAtomically(repositoryRoot, sha256);
     console.log('Wrote openapi.sha256 atomically.');
     return;
   }
 
-  const recordedHash = await readRequired(hashPath, 'openapi.sha256', 'utf8');
-  invariant(
-    recordedHash === `${digest}\n`,
-    'openapi.sha256 must equal the SHA-256 of the exact openapi/openapi.json bytes',
-  );
+  const { operationCount } = await checkSnapshot(repositoryRoot);
   console.log(`Snapshot invariants satisfied (${operationCount} operations).`);
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+function isDirectExecution() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(modulePath);
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectExecution()) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
