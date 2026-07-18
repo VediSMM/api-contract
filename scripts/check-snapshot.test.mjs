@@ -10,7 +10,7 @@ import test from 'node:test';
 import { checkSnapshot } from './check-snapshot.mjs';
 
 const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const canonicalHash = '84bc5653c37ac679892028e20e347002691f5a34a8d081ea2a28022d538a04ac';
+const canonicalHash = '0318da9e05a622860cb2cf154c6bca50e931349b3e7a8df54d76173ad961c521';
 
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
