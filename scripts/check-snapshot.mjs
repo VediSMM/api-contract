@@ -36,8 +36,18 @@ async function loadSnapshot() {
     throw new Error(`Invariant violated: openapi/openapi.json must be valid JSON (${error.message})`);
   }
 
+  invariant(
+    openapi !== null && typeof openapi === 'object' && !Array.isArray(openapi),
+    'openapi/openapi.json root must be an object',
+  );
+  const info = openapi.info;
+  invariant(
+    info !== null && typeof info === 'object' && !Array.isArray(info),
+    'openapi.info must be an object',
+  );
+
   const version = versionBytes.toString('utf8').trim();
-  invariant(version === openapi.info?.version, 'VERSION must equal openapi.info.version');
+  invariant(version === info.version, 'VERSION must equal openapi.info.version');
   invariant(openapi.openapi === '3.1.0', 'openapi.openapi must equal 3.1.0');
   invariant(
     openapi.servers?.[0]?.url === 'https://vedismm.ru/api/v1',
