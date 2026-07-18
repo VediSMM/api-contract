@@ -48,7 +48,7 @@ jobs:
         run: node --test scripts/check-snapshot.test.mjs
       - name: Set up Go
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           # oasdiff v1.17.0 declares Go 1.26; pin the toolchain instead of
           # relying on an implicit GOTOOLCHAIN download.
