@@ -1,0 +1,13 @@
+extends:
+  - recommended
+rules:
+  info-license: error
+  no-server-example.com: error
+  operation-operationId: error
+  security-defined: error
+  # The two public system reads have no truthful operation-specific 4xx response.
+  # Protected operations are checked independently by api_openapi_test.php.
+  operation-4xx-response: off
+  # MethodNotAllowed is a real global router response reused by the HTML docs and
+  # main contract tests even though OpenAPI has no path-item slot for global 405.
+  no-unused-components: off

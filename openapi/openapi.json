@@ -1,0 +1,1677 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ВедиSMM Public API",
+    "version": "1.0.0",
+    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, приватных медиа и версионированных публикаций. Административные операции в этот контракт не входят.",
+    "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
+    "license": {
+      "name": "VediSMM API Terms of Service",
+      "url": "https://vedismm.ru/terms"
+    }
+  },
+  "servers": [
+    {"url": "https://vedismm.ru/api/v1", "description": "Production"},
+    {"url": "/api/v1", "description": "Current origin"}
+  ],
+  "tags": [
+    {"name": "System", "description": "Состояние и машинный контракт API."},
+    {"name": "Auth", "description": "Opaque access/refresh sessions и восстановление доступа."},
+    {"name": "Profile", "description": "Профиль и пароль текущего пользователя."},
+    {"name": "Sessions", "description": "Активные API-сессии пользователя."},
+    {"name": "Personal tokens", "description": "Scoped-токены для серверной автоматизации."},
+    {"name": "Preferences", "description": "Подписи и шаблоны текущего пользователя."},
+    {"name": "Networks", "description": "Возможности доступных интеграций без секретной конфигурации."},
+    {"name": "Connections", "description": "OAuth/manual state machine для подключения аккаунтов."},
+    {"name": "Accounts", "description": "Подключённые пользовательские аккаунты без provider credentials."},
+    {"name": "Groups", "description": "Tenant-scoped группы аккаунтов с exact replacement и optimistic concurrency."},
+    {"name": "Media", "description": "Приватная медиатека, content-sniffed загрузки и короткие HMAC-ссылки."},
+    {"name": "Posts", "description": "Транзакционные черновики, preflight, расписание и optimistic concurrency."},
+    {"name": "Publication jobs", "description": "Асинхронные tenant-scoped команды публикации, повторов и удаления из соцсетей."},
+    {"name": "Calendar", "description": "Tenant-scoped календарь публикаций с ограниченным диапазоном и cursor pagination."},
+    {"name": "Analytics", "description": "Tenant-scoped метрики публикаций и аудитории со строгими общими фильтрами."},
+    {"name": "Webhooks", "description": "Tenant-scoped HTTPS endpoints, одноразовые secrets и durable delivery history."},
+    {"name": "Audit", "description": "Приватная user-visible история действий с redacted metadata и tenant-bound cursor."}
+  ],
+  "x-webhook-delivery": {
+    "content-type": "application/json",
+    "headers": [
+      "VediSMM-Event-Id",
+      "VediSMM-Delivery-Id",
+      "VediSMM-Timestamp",
+      "VediSMM-Signature"
+    ],
+    "signature": {
+      "algorithm": "HMAC-SHA256",
+      "format": "v1=<lowercase hexadecimal digest>",
+      "signed-payload": "ASCII decimal VediSMM-Timestamp + \".\" + exact raw HTTP request body bytes",
+      "verification": "Verify the signature against the exact raw HTTP request body bytes before parsing or re-encoding JSON. Use a constant-time comparison."
+    },
+    "example": {
+      "event_id": "22222222-2222-4222-8222-222222222222",
+      "delivery_id": "33333333-3333-4333-8333-333333333333",
+      "timestamp": 1784304000,
+      "body": {
+        "data": {
+          "id": 41,
+          "payload": {
+            "failed_targets": 0,
+            "job_id": 41,
+            "post_id": 101,
+            "status": "succeeded",
+            "succeeded_targets": 2,
+            "type": "publish"
+          },
+          "type": "publication_job"
+        },
+        "id": "22222222-2222-4222-8222-222222222222",
+        "occurred_at": "2026-07-17T21:20:00Z",
+        "type": "publication.completed"
+      }
+    }
+  },
+  "x-runnable-examples": [
+    {
+      "id": "login",
+      "title": "Создать короткую API-сессию",
+      "operationId": "login",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "headers": {"Content-Type": "application/json"},
+      "body": {"email": "${USER_EMAIL}", "password": "${USER_PASSWORD}", "client_name": "Сервер публикаций"},
+      "captures": {"ACCESS_TOKEN": "$.data.access_token"},
+      "checks": {"$.data.token_type": "Bearer"},
+      "expected_status": 200
+    },
+    {
+      "id": "read-profile",
+      "title": "Проверить текущего пользователя",
+      "operationId": "getMe",
+      "method": "GET",
+      "path": "/api/v1/me",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}"},
+      "checks": {"$.data.email": "${USER_EMAIL}"},
+      "expected_status": 200
+    },
+    {
+      "id": "create-scheduled-draft",
+      "title": "Создать отдельный черновик для расписания",
+      "operationId": "createPostDraft",
+      "method": "POST",
+      "path": "/api/v1/posts",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}", "Idempotency-Key": "schedule-draft-20260718-0001", "Content-Type": "application/json"},
+      "body": {"title": "Запланированный запуск", "content": "Текст запланированной публикации", "account_ids": ["${ACCOUNT_ID}"]},
+      "numeric_variables": ["ACCOUNT_ID"],
+      "captures": {"SCHEDULE_POST_ID": "$.data.id", "SCHEDULE_POST_VERSION": "$.data.version", "SCHEDULE_POST_ETAG": "@header.ETag"},
+      "checks": {"$.data.status": "draft"},
+      "expected_status": 201
+    },
+    {
+      "id": "schedule-draft",
+      "title": "Запланировать актуальную версию",
+      "operationId": "schedulePost",
+      "method": "POST",
+      "path": "/api/v1/posts/${SCHEDULE_POST_ID}/schedule",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}", "If-Match": "${SCHEDULE_POST_ETAG}", "Content-Type": "application/json"},
+      "body": {"scheduled_at": "${SCHEDULED_AT}"},
+      "captures": {"SCHEDULE_POST_VERSION": "$.data.version", "SCHEDULE_POST_ETAG": "@header.ETag"},
+      "checks": {"$.data.status": "scheduled"},
+      "expected_status": 200
+    },
+    {
+      "id": "create-publish-draft",
+      "title": "Создать отдельный черновик для немедленной публикации",
+      "operationId": "createPostDraft",
+      "method": "POST",
+      "path": "/api/v1/posts",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}", "Idempotency-Key": "publish-draft-20260718-0001", "Content-Type": "application/json"},
+      "body": {"title": "Немедленный запуск", "content": "Текст немедленной публикации", "account_ids": ["${ACCOUNT_ID}"]},
+      "numeric_variables": ["ACCOUNT_ID"],
+      "captures": {"PUBLISH_POST_ID": "$.data.id", "PUBLISH_POST_VERSION": "$.data.version", "PUBLISH_POST_ETAG": "@header.ETag"},
+      "checks": {"$.data.status": "draft"},
+      "expected_status": 201
+    },
+    {
+      "id": "publish-draft",
+      "title": "Поставить публикацию в durable queue",
+      "operationId": "publishPost",
+      "method": "POST",
+      "path": "/api/v1/posts/${PUBLISH_POST_ID}/publish",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}", "Idempotency-Key": "publish-20260718-0001", "Content-Type": "application/json"},
+      "body": {"version": "${PUBLISH_POST_VERSION}"},
+      "numeric_variables": ["PUBLISH_POST_VERSION"],
+      "captures": {"JOB_ID": "$.data.id"},
+      "checks": {"$.data.status": "queued"},
+      "expected_status": 202
+    },
+    {
+      "id": "poll-publication-job",
+      "title": "Получить состояние задания",
+      "operationId": "getPublicationJob",
+      "method": "GET",
+      "path": "/api/v1/jobs/${JOB_ID}",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}"},
+      "checks": {"$.data.id": "${JOB_ID}"},
+      "expected_status": 200
+    },
+    {
+      "id": "filtered-analytics",
+      "title": "Получить аналитику за произвольный период",
+      "operationId": "getAnalyticsSummary",
+      "method": "GET",
+      "path": "/api/v1/analytics/summary?from=2026-06-01&to=2026-07-17&timezone=Europe%2FMoscow&network=vk",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}"},
+      "expected_status": 200
+    },
+    {
+      "id": "create-webhook",
+      "title": "Создать webhook endpoint",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/api/v1/webhooks",
+      "headers": {"Authorization": "Bearer ${ACCESS_TOKEN}", "Idempotency-Key": "webhook-20260718-0001", "Content-Type": "application/json"},
+      "body": {"url": "https://hooks.example.com/vedismm", "events": ["post.created", "publication.completed"]},
+      "captures": {"WEBHOOK_ID": "$.data.id", "WEBHOOK_SECRET": "$.data.secret"},
+      "checks": {"$.data.active": true},
+      "expected_status": 201
+    }
+  ],
+  "paths": {
+    "/ping": {
+      "get": {
+        "tags": ["System"], "operationId": "ping", "summary": "Проверить доступность API", "security": [],
+        "responses": {
+          "200": {"description":"API доступен.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/StatusResponse"}}}},
+          "500": {"$ref": "#/components/responses/InternalError"}
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["System"], "operationId": "getOpenApi", "summary": "Получить OpenAPI 3.1 контракт", "security": [],
+        "responses": {
+          "200": {"description":"Checked-in OpenAPI документ.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"type":"object","description":"OpenAPI 3.1 document with specification-defined extension fields.","additionalProperties":true}}}},
+          "500": {"$ref": "#/components/responses/InternalError"}
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"], "operationId": "register", "summary": "Зарегистрировать пользователя", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RegisterRequest"}}}},
+        "responses": {
+          "202": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"], "operationId": "login", "summary": "Создать API-сессию", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginRequest"}}}},
+        "responses": {
+          "200": {"description":"Новая opaque token pair.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TokenPairResponse"}}}},
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"], "operationId": "refresh", "summary": "Ротировать refresh token", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RefreshRequest"}}}},
+        "responses": {
+          "200": {"description":"Ротированная token pair.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TokenPairResponse"}}}},
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/email/verify": {
+      "post": {
+        "tags": ["Auth"], "operationId": "verifyEmail", "summary": "Подтвердить e-mail одноразовым кодом", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/VerificationRequest"}}}},
+        "responses": {
+          "204": {"description":"E-mail подтверждён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "400": {"$ref": "#/components/responses/BadRequest"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/email/resend": {
+      "post": {
+        "tags": ["Auth"], "operationId": "resendVerification", "summary": "Повторно запросить код подтверждения", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailRequest"}}}},
+        "responses": {
+          "202": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["Auth"], "operationId": "forgotPassword", "summary": "Запросить сброс пароля", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmailRequest"}}}},
+        "responses": {
+          "202": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Auth"], "operationId": "resetPassword", "summary": "Установить новый пароль", "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ResetPasswordRequest"}}}},
+        "responses": {
+          "204": {"description":"Пароль изменён, API credentials отозваны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "400": {"$ref": "#/components/responses/BadRequest"},
+          "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"], "operationId": "logout", "summary": "Отозвать текущую API-сессию",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"204": {"description":"Сессия отозвана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "tags": ["Auth"], "operationId": "logoutAll", "summary": "Отозвать все API-сессии пользователя",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"204": {"description":"Все сессии отозваны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": ["Profile"], "operationId": "getMe", "summary": "Получить текущий профиль",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"Текущий профиль.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Profile"], "operationId": "updateMe", "summary": "Изменить имя или часовой пояс",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProfileUpdateRequest"}}}},
+        "responses": {"200": {"description":"Обновлённый профиль.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Profile"], "operationId": "deleteMe", "summary": "Поставить удаление аккаунта в очередь",
+        "description": "Требует текущий пароль и access-session token (персональные токены не допускаются). Сразу блокирует аккаунт, отзывает sessions и PATs, отменяет ожидающую локальную работу и возвращает durable deletion job. Локальные пользовательские данные удаляются асинхронно; уже опубликованные записи в социальных сетях не удаляются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AccountDeletionRequest"}}}},
+        "responses": {
+          "202": {"description":"Удаление поставлено в очередь; credentials уже отозваны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountDeletionResponse"}}}},
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}
+        }
+      }
+    },
+    "/me/password": {
+      "put": {
+        "tags": ["Profile"], "operationId": "changePassword", "summary": "Изменить пароль и отозвать другие сессии",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PasswordChangeRequest"}}}},
+        "responses": {"204": {"description":"Пароль изменён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/audit-events": {
+      "get": {
+        "tags": ["Audit"], "operationId": "listAuditEvents", "summary": "Получить историю действий текущего пользователя",
+        "description": "Возвращает только события authenticated tenant. Cursor подписан и привязан к tenant; metadata содержит только allowlisted redacted поля. IP prefixes и внутренние numeric subject IDs не публикуются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/CursorQuery"},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}}
+        ],
+        "responses": {
+          "200": {"description":"Страница redacted audit events.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuditEventListResponse"}}}},
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}
+        }
+      }
+    },
+    "/sessions": {
+      "get": {
+        "tags": ["Sessions"], "operationId": "listSessions", "summary": "Получить активные API-сессии",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"Активные сессии.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/sessions/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Sessions"], "operationId": "getSession", "summary": "Получить API-сессию",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"API-сессия.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Sessions"], "operationId": "revokeSession", "summary": "Отозвать API-сессию",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "responses": {"204": {"description":"Сессия отозвана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/personal-tokens": {
+      "get": {
+        "tags": ["Personal tokens"], "operationId": "listPersonalTokens", "summary": "Получить персональные токены",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"Токены без raw values и hashes.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Personal tokens"], "operationId": "createPersonalToken", "summary": "Создать scoped персональный токен",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenCreateRequest"}}}},
+        "responses": {"201": {"description":"Токен; raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/personal-tokens/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Personal tokens"], "operationId": "getPersonalToken", "summary": "Получить персональный токен без raw value",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"Метаданные токена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Personal tokens"], "operationId": "updatePersonalToken", "summary": "Изменить имя, scopes или срок токена",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenUpdateRequest"}}}},
+        "responses": {"200": {"description":"Обновлённый токен без raw value.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Personal tokens"], "operationId": "revokePersonalToken", "summary": "Отозвать персональный токен",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "responses": {"204": {"description":"Токен отозван.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/personal-tokens/{id}/rotate": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Personal tokens"], "operationId": "rotatePersonalToken", "summary": "Ротировать raw value персонального токена",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "responses": {"200": {"description":"Ротированный токен; новый raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/me/signatures": {
+      "get": {
+        "tags": ["Preferences"], "operationId": "getSignatures", "summary": "Получить подписи пользователя",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"Общая и сетевые подписи.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SignatureResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "put": {
+        "tags": ["Preferences"], "operationId": "replaceSignatures", "summary": "Полностью заменить подписи пользователя",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignatureReplaceRequest"}}}},
+        "responses": {"200": {"description":"Заменённые подписи.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SignatureResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/me/templates": {
+      "get": {
+        "tags": ["Preferences"], "operationId": "listContentTemplates", "summary": "Получить страницу шаблонов контента",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant-scoped cursor page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Preferences"], "operationId": "createContentTemplate", "summary": "Создать шаблон контента",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ContentTemplateCreateRequest"}}}},
+        "responses": {"201": {"description":"Созданный шаблон.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/me/templates/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Preferences"], "operationId": "getContentTemplate", "summary": "Получить шаблон контента",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
+        "responses": {"200": {"description":"Шаблон пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Preferences"], "operationId": "updateContentTemplate", "summary": "Изменить шаблон с optimistic concurrency",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ContentTemplateUpdateRequest"}}}},
+        "responses": {"200": {"description":"Обновлённый шаблон.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Preferences"], "operationId": "deleteContentTemplate", "summary": "Удалить актуальную версию шаблона",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"204": {"description":"Шаблон удалён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/networks": {
+      "get": {
+        "tags": ["Networks"], "operationId": "listNetworks", "summary": "Получить публичные возможности включённых соцсетей",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["networks:read"],
+        "responses": {"200": {"description":"Реестр включённых сетей в стабильном порядке.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/networks/{key}": {
+      "parameters": [{"$ref": "#/components/parameters/NetworkKey"}],
+      "get": {
+        "tags": ["Networks"], "operationId": "getNetwork", "summary": "Получить возможности одной соцсети",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["networks:read"],
+        "responses": {"200": {"description":"Публичная конфигурация сети без credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/connection-sessions": {
+      "post": {
+        "tags": ["Connections"], "operationId": "startAccountConnection", "summary": "Начать OAuth или ручное подключение",
+        "description": "Idempotency-Key обязателен. Credentials и PKCE-контекст хранятся только в зашифрованном виде; OAuth state — также отдельным SHA-256.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConnectionStartRequest"}}}},
+        "responses": {
+          "200": {"description":"Идемпотентно воспроизведённая сессия.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"schema":{"const":"true"}},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionStartResponse"}}}},
+          "201": {"description":"Новая сессия подключения.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"schema":{"const":"false"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionStartResponse"}}}},
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"},
+          "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
+          "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "502": {"$ref": "#/components/responses/BadGateway"}
+        }
+      }
+    },
+    "/connection-sessions/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Connections"], "operationId": "getAccountConnection", "summary": "Получить состояние подключения",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
+        "responses": {"200": {"description":"Tenant-scoped состояние без credentials и diagnostics.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Connections"], "operationId": "cancelAccountConnection", "summary": "Отменить незавершённое подключение",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
+        "responses": {"204": {"description":"Сессия отменена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/connection-sessions/{id}/confirm": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Connections"], "operationId": "confirmAccountConnection", "summary": "Подтвердить выбранные provider candidates",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConnectionConfirmRequest"}}}},
+        "responses": {"200": {"description":"Подключение завершено или идемпотентно воспроизведено.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"schema":{"type":"string","enum":["true","false"]}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/accounts": {
+      "get": {
+        "tags": ["Accounts"], "operationId": "listAccounts", "summary": "Получить страницу подключённых аккаунтов",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant-scoped cursor page без credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/accounts/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Accounts"], "operationId": "getAccount", "summary": "Получить подключённый аккаунт",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
+        "responses": {"200": {"description":"Санитизированный аккаунт.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Accounts"], "operationId": "disconnectAccount", "summary": "Отключить аккаунт и revalidate scheduled posts",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
+        "responses": {"200": {"description":"Аккаунт удалён; затронутые публикации перечислены явно.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountDisconnectResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/accounts/{id}/verify": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Accounts"], "operationId": "verifyAccount", "summary": "Перепроверить credentials подключённого аккаунта",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
+        "responses": {"200": {"description":"Результат проверки с явным verified_remotely.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountVerificationResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "502": {"$ref": "#/components/responses/BadGateway"}}
+      }
+    },
+    "/groups": {
+      "get": {
+        "tags": ["Groups"], "operationId": "listGroups", "summary": "Получить страницу групп аккаунтов",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant-scoped cursor page групп и их точного состава.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Groups"], "operationId": "createGroup", "summary": "Создать группу аккаунтов атомарно",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupCreateRequest"}}}},
+        "responses": {"201": {"description":"Созданная группа.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/groups/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Groups"], "operationId": "getGroup", "summary": "Получить группу аккаунтов",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:read"],
+        "responses": {"200": {"description":"Группа текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Groups"], "operationId": "updateGroup", "summary": "Изменить группу с optimistic concurrency",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupUpdateRequest"}}}},
+        "responses": {"200": {"description":"Обновлённая группа.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Groups"], "operationId": "deleteGroup", "summary": "Удалить актуальную версию группы",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"204": {"description":"Группа и её membership удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/groups/{id}/accounts": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "put": {
+        "tags": ["Groups"], "operationId": "replaceGroupAccounts", "summary": "Полностью заменить состав группы",
+        "description": "Exact replacement: перечисленные account_ids становятся полным новым составом. Все ID заранее проверяются на уникальность и принадлежность текущему пользователю; частичные записи невозможны.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupAccountsReplaceRequest"}}}},
+        "responses": {"200": {"description":"Группа с новым точным составом.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/media-content": {
+      "get": {
+        "tags": ["Media"], "operationId": "getSignedMediaContent", "summary": "Получить медиа по короткой HMAC-ссылке", "security": [],
+        "description": "Capability URL для provider pull. Подпись покрывает media, expires и variant; локальный путь никогда не принимается.",
+        "parameters": [
+          {"name": "media", "in": "query", "required": true, "schema": {"type": "integer", "minimum": 1}},
+          {"name": "expires", "in": "query", "required": true, "schema": {"type": "integer", "minimum": 1}},
+          {"name": "signature", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+          {"name": "variant", "in": "query", "required": false, "schema": {"type": "string", "enum": ["original", "thumb"], "default": "original"}}
+        ],
+        "responses": {"200": {"description":"Подписанный бинарный файл.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Content-Length":{"$ref":"#/components/headers/ContentLength"},"Cache-Control":{"$ref":"#/components/headers/PrivateNoStore"},"X-Content-Type-Options":{"$ref":"#/components/headers/NoSniff"},"Content-Disposition":{"$ref":"#/components/headers/ContentDisposition"}},"content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"video/mp4":{"schema":{"type":"string","format":"binary"}},"video/quicktime":{"schema":{"type":"string","format":"binary"}},"video/x-msvideo":{"schema":{"type":"string","format":"binary"}},"video/x-matroska":{"schema":{"type":"string","format":"binary"}}}}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/media": {
+      "get": {
+        "tags": ["Media"], "operationId": "listMedia", "summary": "Получить страницу приватной медиатеки",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["media:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant-scoped cursor page без локальных путей.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Media"], "operationId": "uploadMedia", "summary": "Загрузить файл в приватное хранилище",
+        "description": "Client filename и Content-Type не считаются доверенными. Сервер определяет MIME по байтам, проверяет полный image decode либо настоящий video stream без attached cover art через ffprobe, безопасный memory budget, per-user storage quota, короткое upload-rate окно и суточные лимиты. Максимум файла по умолчанию — 50 МБ; multipart framing имеет отдельный overhead.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["media:write"],
+        "requestBody": {"required": true, "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/MediaUploadRequest"}}}},
+        "responses": {"201": {"description":"Готовый приватный media resource.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/media/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Media"], "operationId": "getMedia", "summary": "Получить метаданные своего медиа",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["media:read"],
+        "responses": {"200": {"description":"Санитизированные метаданные и короткие signed URLs.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Media"], "operationId": "deleteMedia", "summary": "Удалить неиспользуемое медиа",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["media:write"],
+        "responses": {"204": {"description":"Запись и приватные bytes удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/media/{id}/content": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Media"], "operationId": "getMediaContent", "summary": "Скачать своё медиа по Bearer ownership",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["media:read"],
+        "responses": {"200": {"description":"Приватный бинарный файл с точным проверенным MIME, nosniff и no-store.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Content-Length":{"$ref":"#/components/headers/ContentLength"},"Cache-Control":{"$ref":"#/components/headers/PrivateNoStore"},"X-Content-Type-Options":{"$ref":"#/components/headers/NoSniff"},"Content-Disposition":{"$ref":"#/components/headers/ContentDisposition"}},"content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"video/mp4":{"schema":{"type":"string","format":"binary"}},"video/quicktime":{"schema":{"type":"string","format":"binary"}},"video/x-msvideo":{"schema":{"type":"string","format":"binary"}},"video/x-matroska":{"schema":{"type":"string","format":"binary"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts": {
+      "get": {
+        "tags": ["Posts"], "operationId": "listPosts", "summary": "Получить cursor-страницу своих публикаций",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
+        "parameters": [
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string", "enum": ["all", "draft", "scheduled", "publishing", "published", "partial", "failed"], "default": "all"}},
+          {"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}
+        ],
+        "responses": {"200": {"description":"Tenant-scoped cursor page с полной композицией.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Posts"], "operationId": "createPostDraft", "summary": "Создать транзакционный черновик",
+        "description": "Создаёт только draft. Пустой draft допустим; account/group/media ID проверяются целиком до записи. Idempotency reservation, зашифрованный replay envelope и весь draft commit выполняются атомарно; детерминированные 4xx воспроизводятся, 5xx не кэшируются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostCreateRequest"}}}},
+        "responses": {"201": {"description":"Созданный либо точно воспроизведённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/constraints": {
+      "post": {
+        "tags": ["Posts"], "operationId": "checkPostConstraints", "summary": "Проверить композицию до планирования или публикации",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostConstraintRequest"}}}},
+        "responses": {"200": {"description":"Полный per-network preflight без внешних вызовов.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostConstraintResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Posts"], "operationId": "getPost", "summary": "Получить свою публикацию",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
+        "responses": {"200": {"description":"Публикация с target snapshot и приватными media capabilities.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Posts"], "operationId": "updatePostDraft", "summary": "Изменить актуальную версию draft",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostUpdateRequest"}}}},
+        "responses": {"200": {"description":"Атомарно обновлённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Posts"], "operationId": "deletePostDraft", "summary": "Удалить актуальную версию draft",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"204": {"description":"Draft, targets и связи media удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/{id}/schedule": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Posts"], "operationId": "schedulePost", "summary": "Запланировать актуальный draft",
+        "description": "Время обязательно содержит Z или UTC offset, нормализуется в UTC. Состав и ограничения повторно проверяются под tenant lock.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostScheduleRequest"}}}},
+        "responses": {"200": {"description":"Запланированная публикация.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/{id}/unschedule": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Posts"], "operationId": "unschedulePost", "summary": "Вернуть scheduled-публикацию в draft",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"200": {"description":"Публикация снята с расписания.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/{id}/publish": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Publication jobs"], "operationId": "publishPost", "summary": "Поставить публикацию в устойчивую очередь",
+        "description": "Под tenant lock повторяет preflight, атомарно фиксирует immutable snapshot целей и переводит post в publishing. Внешние provider-вызовы в HTTP-запросе не выполняются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublicationPublishRequest"}}}},
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/{id}/retry": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Publication jobs"], "operationId": "retryPostTargets", "summary": "Повторить выбранные неуспешные цели",
+        "description": "Принимает точный уникальный список failed target IDs, проверяет актуальность аккаунтов и атомарно создаёт retry job без provider-вызовов.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublicationRetryRequest"}}}},
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/posts/{id}/delete-everywhere": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Publication jobs"], "operationId": "deletePostEverywhere", "summary": "Поставить удаление опубликованных целей в очередь",
+        "description": "Фиксирует только подтверждённые remote objects. Canonical post остаётся доступен; фактическое удаление выполняется worker’ом.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/jobs": {
+      "get": {
+        "tags": ["Publication jobs"], "operationId": "listPublicationJobs", "summary": "Получить cursor-страницу своих заданий",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["jobs:read"],
+        "parameters": [
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string", "enum": ["queued", "running", "succeeded", "partially_succeeded", "failed", "cancelled"]}},
+          {"name": "type", "in": "query", "required": false, "schema": {"type": "string", "enum": ["publish", "retry", "delete_everywhere"]}},
+          {"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}
+        ],
+        "responses": {"200": {"description":"Tenant-scoped история без lease и provider credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/jobs/{job_id}": {
+      "parameters": [{"$ref": "#/components/parameters/PublicationJobId"}],
+      "get": {
+        "tags": ["Publication jobs"], "operationId": "getPublicationJob", "summary": "Получить своё задание и статусы целей",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["jobs:read"],
+        "responses": {"200": {"description":"Санитизированное состояние задания.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/calendar": {
+      "get": {
+        "tags": ["Calendar"], "operationId": "listCalendarEvents", "summary": "Получить календарь своих публикаций",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["calendar:read"],
+        "parameters": [
+          {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date-time"}},
+          {"name": "to", "in": "query", "required": true, "description": "Exclusive upper bound; диапазон не более 366 дней.", "schema": {"type": "string", "format": "date-time"}},
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string", "enum": ["all", "scheduled", "published", "partial", "failed"], "default": "all"}},
+          {"$ref": "#/components/parameters/CursorQuery"},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}}
+        ],
+        "responses": {"200": {"description":"Chronological tenant-scoped cursor page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CalendarEventListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/analytics/summary": {
+      "get": {
+        "tags": ["Analytics"], "operationId": "getAnalyticsSummary", "summary": "Получить итоговые метрики",
+        "description": "Строго tenant-scoped агрегат опубликованных targets. Неизвестные query-параметры отклоняются; demo и реальные строки смешиваются только с явным is_demo.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
+          {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
+        ],
+        "responses": {"200": {"description":"Итоговые tenant-scoped метрики; пустой набор возвращает типизированные нули и is_demo=false.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/analytics/timeseries": {
+      "get": {
+        "tags": ["Analytics"], "operationId": "getAnalyticsTimeseries", "summary": "Получить дневной ряд метрик",
+        "description": "Возвращает только дни с metric snapshots, по возрастанию даты. Неизвестные query-параметры отклоняются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
+          {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
+        ],
+        "responses": {"200": {"description":"Дневные tenant-scoped метрики; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsTimeseriesResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/analytics/networks": {
+      "get": {
+        "tags": ["Analytics"], "operationId": "getAnalyticsNetworks", "summary": "Получить метрики по сетям",
+        "description": "Breakdown включённых сетей по engagement DESC и network ASC. Неизвестные query-параметры отклоняются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
+          {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
+        ],
+        "responses": {"200": {"description":"Tenant-scoped breakdown; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNetworksResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/analytics/audience": {
+      "get": {
+        "tags": ["Analytics"], "operationId": "getAnalyticsAudience", "summary": "Получить дневную динамику аудитории",
+        "description": "Суммирует account snapshots только принадлежащих пользователю аккаунтов. Неизвестные query-параметры отклоняются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
+          {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
+        ],
+        "responses": {"200": {"description":"Tenant-scoped audience snapshots; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsAudienceResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/analytics/posts": {
+      "get": {
+        "tags": ["Analytics"], "operationId": "listAnalyticsPosts", "summary": "Получить лучшие публикации",
+        "description": "Keyset cursor подписан и привязан к tenant и полному analytics filter; изменение from/to/timezone/network/account_id/group_id инвалидирует cursor. SQL offset и точный total не используются. Неизвестные query-параметры отклоняются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
+          {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"},
+          {"$ref": "#/components/parameters/CursorQuery"},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}}
+        ],
+        "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by engagement DESC, reach DESC, id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "tags": ["Webhooks"], "operationId": "listWebhooks", "summary": "Получить webhook endpoints",
+        "description": "Cursor привязан к tenant. Неизвестные query-параметры отклоняются; secrets никогда не возвращаются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Webhook endpoints без secrets.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Webhooks"], "operationId": "createWebhook", "summary": "Создать HTTPS webhook endpoint",
+        "description": "Secret с 256 битами энтропии возвращается только в первом ответе или его точном idempotency replay. URL проходит DNS/public-IP SSRF policy; максимум 10 active endpoints на пользователя.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebhookCreateRequest"}}}},
+        "responses": {"201": {"description":"Endpoint и одноразовый secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks/{webhook_id}": {
+      "parameters": [{"$ref": "#/components/parameters/WebhookEndpointId"}],
+      "get": {
+        "tags": ["Webhooks"], "operationId": "getWebhook", "summary": "Получить webhook endpoint без secret",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
+        "responses": {"200": {"description":"Endpoint без secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Webhooks"], "operationId": "updateWebhook", "summary": "Изменить endpoint, subscriptions или active state",
+        "description": "Новый URL заново проходит HTTPS DNS/public-IP SSRF policy; activation атомарно проверяет лимит 10.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebhookUpdateRequest"}}}},
+        "responses": {"200": {"description":"Обновлённый endpoint.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Webhooks"], "operationId": "deleteWebhook", "summary": "Удалить endpoint и delivery history",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"204": {"description":"Endpoint удалён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks/{webhook_id}/rotate-secret": {
+      "parameters": [{"$ref": "#/components/parameters/WebhookEndpointId"}],
+      "post": {
+        "tags": ["Webhooks"], "operationId": "rotateWebhookSecret", "summary": "Атомарно ротировать webhook secret",
+        "description": "Новый 256-bit secret показывается только в первом ответе или точном replay; старый ciphertext заменяется в той же транзакции.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
+        "responses": {"200": {"description":"Endpoint и новый одноразовый secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks/{webhook_id}/test": {
+      "parameters": [{"$ref": "#/components/parameters/WebhookEndpointId"}],
+      "post": {
+        "tags": ["Webhooks"], "operationId": "testWebhook", "summary": "Поставить durable test delivery в очередь",
+        "description": "Создаёт internal webhook.test outbox event и delivery, не требует subscription и не выполняет внешний HTTP-вызов в request path.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
+        "responses": {"202": {"description":"Test delivery создана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks/{webhook_id}/deliveries": {
+      "parameters": [{"$ref": "#/components/parameters/WebhookEndpointId"}],
+      "get": {
+        "tags": ["Webhooks"], "operationId": "listWebhookDeliveries", "summary": "Получить redacted delivery history",
+        "description": "Payload, raw response, endpoint secret и lease internals не возвращаются.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
+        "parameters": [{"name": "status", "in": "query", "required": false, "schema": {"type": "string", "enum": ["pending", "delivering", "retry_wait", "succeeded", "failed"]}}, {"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant/endpoint-bound delivery page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks/{webhook_id}/deliveries/{delivery_id}": {
+      "parameters": [{"$ref": "#/components/parameters/WebhookEndpointId"}, {"$ref": "#/components/parameters/WebhookDeliveryId"}],
+      "get": {
+        "tags": ["Webhooks"], "operationId": "getWebhookDelivery", "summary": "Получить redacted delivery",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
+        "responses": {"200": {"description":"Redacted delivery metadata.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/webhooks/{webhook_id}/deliveries/{delivery_id}/retry": {
+      "parameters": [{"$ref": "#/components/parameters/WebhookEndpointId"}, {"$ref": "#/components/parameters/WebhookDeliveryId"}],
+      "post": {
+        "tags": ["Webhooks"], "operationId": "retryWebhookDelivery", "summary": "Повторно поставить terminal retryable delivery в очередь",
+        "description": "Команда только меняет durable state; внешний HTTP-вызов выполняет worker после commit.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
+        "responses": {"202": {"description":"Delivery requeued.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "opaque", "description": "vsmm_at_ access token или vsmm_pat_ персональный токен."}
+    },
+    "parameters": {
+      "ResourceId": {"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}},
+      "PublicationJobId": {"name": "job_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
+      "WebhookEndpointId": {"name": "webhook_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
+      "WebhookDeliveryId": {"name": "delivery_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
+      "CursorQuery": {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string", "minLength": 1, "maxLength": 1000}},
+      "LimitQuery": {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20}},
+      "AnalyticsFrom": {"name": "from", "in": "query", "required": true, "description": "Inclusive lower calendar-date bound.", "schema": {"type": "string", "format": "date"}},
+      "AnalyticsTo": {"name": "to", "in": "query", "required": true, "description": "Inclusive upper calendar-date bound; from..to содержит не более 366 календарных дней.", "schema": {"type": "string", "format": "date"}},
+      "AnalyticsTimezone": {"name": "timezone", "in": "query", "required": false, "description": "IANA timezone identifier представления; по умолчанию timezone профиля. Входит в binding cursor.", "schema": {"type": "string", "minLength": 1, "maxLength": 64, "example": "Europe/Moscow"}},
+      "AnalyticsNetwork": {"name": "network", "in": "query", "required": false, "description": "Ключ включённой сети.", "schema": {"type": "string", "enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}},
+      "AnalyticsAccountId": {"name": "account_id", "in": "query", "required": false, "description": "ID принадлежащего пользователю аккаунта; unknown и foreign ID отклоняют запрос целиком.", "schema": {"type": "integer", "minimum": 1}},
+      "AnalyticsGroupId": {"name": "group_id", "in": "query", "required": false, "description": "ID принадлежащей пользователю группы. До metrics query группа разрешается в owned account IDs; совместно с account_id применяется пересечение.", "schema": {"type": "integer", "minimum": 1}},
+      "IfMatch": {"name": "If-Match", "in": "header", "required": true, "description": "Сильный ETag текущей версии ресурса.", "schema": {"type": "string", "pattern": "^\\\"v[1-9][0-9]*\\\"$"}},
+      "IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "description": "8–200 печатных ASCII-символов без пробелов; ключ на 24 часа scoped к authenticated subject, HTTP method и route template. Binary-safe fingerprint связывает конкретный path, канонический query, Content-Type, If-Match и каноническое тело. Полностью тот же запрос воспроизводит первый завершённый ответ ниже 500, включая детерминированный 4xx; 5xx не сохраняется. Изменённая семантика запроса получает 409. При конкурентном выполнении возможен 409 idempotency_in_progress с Retry-After.", "schema": {"type": "string", "minLength": 8, "maxLength": 200, "pattern": "^[!-~]+$"}},
+      "NetworkKey": {"name": "key", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"}}
+    },
+    "headers": {
+      "RequestId": {"description": "Идентификатор запроса для трассировки.", "schema": {"type": "string", "pattern": "^req_[A-Za-z0-9_-]{16,80}$"}},
+      "WwwAuthenticate": {"description": "Bearer challenge; error и scope присутствуют, когда применимы.", "schema": {"type": "string", "pattern": "^Bearer(?: .+)?$"}},
+      "Allow": {"description": "Поддерживаемые HTTP-методы для существующего пути.", "schema": {"type": "string", "pattern": "^(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)(?:, (?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD))*$"}},
+      "Location": {"description": "Относительный URL созданного или воспроизведённого API-ресурса.", "schema": {"type": "string", "pattern": "^/api/v1(?:/[^\\s?#]+)+$"}},
+      "ContentDisposition": {"description": "Безопасное имя бинарного ответа без клиентского filename.", "schema": {"type": "string", "pattern": "^(?:inline|attachment); filename=\\\"[A-Za-z0-9._-]+\\\"$"}},
+      "ContentLength": {"description": "Точный размер бинарного тела в байтах.", "schema": {"type": "integer", "minimum": 0}},
+      "PrivateNoStore": {"description": "Запрещает совместное и локальное кеширование приватных bytes.", "schema": {"type": "string", "const": "private, no-store"}},
+      "NoSniff": {"description": "Запрещает MIME sniffing бинарного ответа.", "schema": {"type": "string", "const": "nosniff"}},
+      "RetryAfter": {"description": "Минимальная задержка перед повтором в секундах.", "schema": {"type": "integer", "minimum": 1}},
+      "RateLimitLimit": {"description": "Размер текущего rate-limit окна.", "schema": {"type": "integer", "minimum": 1}},
+      "RateLimitRemaining": {"description": "Остаток запросов в окне.", "schema": {"type": "integer", "minimum": 0}},
+      "RateLimitReset": {"description": "Unix timestamp сброса окна.", "schema": {"type": "integer", "minimum": 0}},
+      "ETag": {"description": "Сильный ETag версии ресурса.", "schema": {"type": "string", "pattern": "^\\\"v[1-9][0-9]*\\\"$"}},
+      "IdempotencyReplayed": {"description": "true для точного replay ранее завершённого ответа ниже 500, false для первого выполнения.", "schema": {"type": "string", "enum": ["true", "false"]}}
+    },
+    "responses": {
+      "Accepted": {"description":"Запрос принят без раскрытия существования аккаунта.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AcceptedResponse"}}}},
+      "PublicationJobAccepted": {"description":"Durable job создан либо точный ответ воспроизведён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobResponse"}}}},
+      "BadRequest": {"description":"Некорректный JSON или cursor.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "Unauthorized": {"description":"Credentials отсутствуют или недействительны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"WWW-Authenticate":{"$ref":"#/components/headers/WwwAuthenticate"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "Forbidden": {"description":"Недостаточно scopes или требуется access session.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"WWW-Authenticate":{"$ref":"#/components/headers/WwwAuthenticate"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "NotFound": {"description":"Ресурс отсутствует или принадлежит другому пользователю.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "MethodNotAllowed": {"description":"Путь существует, но HTTP-метод не поддерживается; ответ содержит Allow.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Allow":{"$ref":"#/components/headers/Allow"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "Conflict": {"description":"Конфликт состояния или исчерпан лимит ресурса.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "PayloadTooLarge": {"description":"Тело запроса или загружаемый файл превышает настроенный лимит.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "UnsupportedMediaType": {"description":"Content-Type не соответствует контракту endpoint.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "ValidationError": {"description":"Строгая валидация запроса не пройдена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "PreconditionFailed": {"description":"ETag больше не соответствует актуальной версии ресурса.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "PreconditionRequired": {"description":"Для изменения требуется заголовок If-Match.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "RateLimited": {"description":"Rate limit превышен.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "InternalError": {"description":"Redacted внутренняя ошибка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "BadGateway": {"description":"Внешний provider временно недоступен; внутренние детали и credentials скрыты.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "ServiceUnavailable": {"description":"Критическое защитное хранилище временно недоступно.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
+    },
+    "schemas": {
+      "ApiProblem": {
+        "type": "object", "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "detail", "request_id"],
+        "properties": {
+          "type": {"type": "string", "format": "uri"}, "title": {"type": "string"},
+          "status": {"type": "integer", "minimum": 400, "maximum": 599}, "code": {"type": "string"},
+          "detail": {"type": "string"}, "request_id": {"type": "string"},
+          "errors": {"type": "object", "description": "Карта имён полей к массивам безопасных сообщений валидации.", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+        }
+      },
+      "StatusResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data"],
+        "properties": {"data": {"type": "object", "additionalProperties": false, "required": ["status", "service", "version", "time"], "properties": {"status": {"const": "ok"}, "service": {"type": "string"}, "version": {"const": "v1"}, "time": {"type": "string", "format": "date-time"}}}}
+      },
+      "AcceptedResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data"],
+        "properties": {"data": {"type": "object", "additionalProperties": false, "required": ["message"], "properties": {"message": {"type": "string"}}}}
+      },
+      "RegisterRequest": {
+        "type": "object", "additionalProperties": false, "required": ["name", "email", "password", "accepted_terms"],
+        "properties": {"name": {"type": "string", "minLength": 2, "maxLength": 120}, "email": {"type": "string", "format": "email", "maxLength": 190}, "password": {"type": "string", "minLength": 12, "maxLength": 100, "writeOnly": true}, "accepted_terms": {"const": true}}
+      },
+      "LoginRequest": {
+        "type": "object", "additionalProperties": false, "required": ["email", "password"],
+        "properties": {"email": {"type": "string", "format": "email", "maxLength": 190}, "password": {"type": "string", "maxLength": 200, "writeOnly": true}, "client_name": {"type": "string", "minLength": 1, "maxLength": 120, "default": "API client"}}
+      },
+      "RefreshRequest": {
+        "type": "object", "additionalProperties": false, "required": ["refresh_token"],
+        "properties": {"refresh_token": {"type": "string", "minLength": 1, "maxLength": 100, "writeOnly": true}}
+      },
+      "VerificationRequest": {
+        "type": "object", "additionalProperties": false, "required": ["token"],
+        "properties": {"token": {"type": "string", "minLength": 1, "maxLength": 100, "writeOnly": true}}
+      },
+      "EmailRequest": {
+        "type": "object", "additionalProperties": false, "required": ["email"],
+        "properties": {"email": {"type": "string", "format": "email", "maxLength": 190}}
+      },
+      "ResetPasswordRequest": {
+        "type": "object", "additionalProperties": false, "required": ["email", "token", "password"],
+        "properties": {"email": {"type": "string", "format": "email", "maxLength": 190}, "token": {"type": "string", "minLength": 1, "maxLength": 100, "writeOnly": true}, "password": {"type": "string", "minLength": 12, "maxLength": 100, "writeOnly": true}}
+      },
+      "TokenPair": {
+        "type": "object", "additionalProperties": false, "required": ["token_type", "access_token", "expires_in", "refresh_token", "refresh_expires_in"],
+        "properties": {"token_type": {"const": "Bearer"}, "access_token": {"type": "string", "readOnly": true}, "expires_in": {"type": "integer", "const": 900}, "refresh_token": {"type": "string", "readOnly": true}, "refresh_expires_in": {"type": "integer", "const": 2592000}}
+      },
+      "TokenPairResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/TokenPair"}}},
+      "User": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "email", "avatar", "timezone", "status", "email_verified_at", "created_at"],
+        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "email": {"type": "string", "format": "email"}, "avatar": {"type": ["string", "null"]}, "timezone": {"type": "string"}, "status": {"enum": ["active", "pending", "blocked"]}, "email_verified_at": {"type": ["string", "null"], "format": "date-time"}, "created_at": {"type": ["string", "null"], "format": "date-time"}}
+      },
+      "UserResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/User"}}},
+      "ProfileUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {"name": {"type": "string", "minLength": 2, "maxLength": 120}, "timezone": {"type": "string", "maxLength": 64}}
+      },
+      "PasswordChangeRequest": {
+        "type": "object", "additionalProperties": false, "required": ["current_password", "password"],
+        "properties": {"current_password": {"type": "string", "minLength": 1, "maxLength": 200, "writeOnly": true}, "password": {"type": "string", "minLength": 12, "maxLength": 100, "writeOnly": true}}
+      },
+      "AccountDeletionRequest": {
+        "type": "object", "additionalProperties": false, "required": ["current_password"],
+        "properties": {"current_password": {"type": "string", "minLength": 1, "maxLength": 200, "writeOnly": true}}
+      },
+      "AccountDeletionJob": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "status", "created_at", "updated_at", "remote_published_posts", "remote_post_policy"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+          "status": {"enum": ["queued", "running", "retry_wait", "blocked"]},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"},
+          "remote_published_posts": {"const": "retained"},
+          "remote_post_policy": {"type": "string", "description": "Уже опубликованные записи в социальных сетях не удаляются автоматически."}
+        }
+      },
+      "AccountDeletionResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/AccountDeletionJob"}}},
+      "AuditEvent": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "action", "subject_type", "metadata", "request_id", "created_at"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+          "action": {"type": "string", "maxLength": 80},
+          "subject_type": {"type": "string", "maxLength": 48},
+          "metadata": {"type": "object", "description": "Ограниченная redacted-карта неидентифицирующих атрибутов события.", "maxProperties": 8, "additionalProperties": {"type": ["string", "integer", "boolean", "null"]}},
+          "request_id": {"type": ["string", "null"], "pattern": "^req_[A-Za-z0-9_-]{16,80}$"},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "AuditEventListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/AuditEvent"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}}
+        }
+      },
+      "ApiSession": {
+        "type": "object", "additionalProperties": false, "required": ["id", "client_name", "ip_address", "user_agent", "scopes", "current", "created_at", "last_used_at", "expires_at"],
+        "properties": {"id": {"type": "integer"}, "client_name": {"type": "string"}, "ip_address": {"type": "string"}, "user_agent": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "current": {"type": "boolean"}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
+      },
+      "SessionResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ApiSession"}}},
+      "SessionListResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/ApiSession"}}}},
+      "Scope": {"type": "string", "enum": ["profile:read", "profile:write", "networks:read", "accounts:read", "accounts:write", "groups:read", "groups:write", "media:read", "media:write", "posts:read", "posts:write", "posts:publish", "calendar:read", "analytics:read", "jobs:read", "webhooks:read", "webhooks:write"]},
+      "PersonalToken": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "prefix", "scopes", "status", "created_at", "last_used_at", "last_ip", "expires_at", "rotated_at", "revoked_at"],
+        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}}
+      },
+      "PersonalTokenWithSecret": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "prefix", "scopes", "status", "created_at", "last_used_at", "last_ip", "expires_at", "rotated_at", "revoked_at", "token"],
+        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}, "token": {"type": "string", "readOnly": true}}
+      },
+      "PersonalTokenResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PersonalToken"}}},
+      "PersonalTokenSecretResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PersonalTokenWithSecret"}}},
+      "PersonalTokenListResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/PersonalToken"}}}},
+      "PersonalTokenCreateRequest": {
+        "type": "object", "additionalProperties": false, "required": ["name", "scopes"],
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 17, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
+      },
+      "PersonalTokenUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 17, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
+      },
+      "NetworkSignatures": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "vk": {"type": "string", "maxLength": 4000}, "ok": {"type": "string", "maxLength": 4000}, "telegram": {"type": "string", "maxLength": 4000},
+          "instagram": {"type": "string", "maxLength": 4000}, "facebook": {"type": "string", "maxLength": 4000}, "x": {"type": "string", "maxLength": 4000},
+          "tumblr": {"type": "string", "maxLength": 4000}, "dzen": {"type": "string", "maxLength": 4000}, "pinterest": {"type": "string", "maxLength": 4000},
+          "linkedin": {"type": "string", "maxLength": 4000}, "mastodon": {"type": "string", "maxLength": 4000}, "bluesky": {"type": "string", "maxLength": 4000},
+          "discord": {"type": "string", "maxLength": 4000}, "threads": {"type": "string", "maxLength": 4000}, "reddit": {"type": "string", "maxLength": 4000},
+          "max": {"type": "string", "maxLength": 4000}, "youtube": {"type": "string", "maxLength": 4000}, "rutube": {"type": "string", "maxLength": 4000},
+          "tiktok": {"type": "string", "maxLength": 4000}
+        }
+      },
+      "Signature": {
+        "type": "object", "additionalProperties": false, "required": ["general", "per_network"],
+        "properties": {"general": {"type": "string", "maxLength": 4000}, "per_network": {"$ref": "#/components/schemas/NetworkSignatures"}}
+      },
+      "SignatureReplaceRequest": {
+        "type": "object", "additionalProperties": false, "required": ["general", "per_network"],
+        "properties": {"general": {"type": "string", "maxLength": 4000}, "per_network": {"$ref": "#/components/schemas/NetworkSignatures"}}
+      },
+      "SignatureResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Signature"}}},
+      "ContentTemplate": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "text", "version", "created_at", "updated_at"],
+        "properties": {"id": {"type": "integer", "minimum": 1}, "name": {"type": "string", "minLength": 1, "maxLength": 120}, "text": {"type": "string", "minLength": 1, "maxLength": 50000}, "version": {"type": "integer", "minimum": 1}, "created_at": {"type": "string", "format": "date-time"}, "updated_at": {"type": "string", "format": "date-time"}}
+      },
+      "ContentTemplateResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ContentTemplate"}}},
+      "ContentTemplateListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/ContentTemplate"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
+        }
+      },
+      "ContentTemplateCreateRequest": {
+        "type": "object", "additionalProperties": false, "required": ["name", "text"],
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "text": {"type": "string", "minLength": 1, "maxLength": 50000}}
+      },
+      "ContentTemplateUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "text": {"type": "string", "minLength": 1, "maxLength": 50000}}
+      },
+      "NetworkCapabilities": {
+        "type": "object", "additionalProperties": false, "required": ["publish", "delete", "first_comment", "refresh"],
+        "properties": {"publish": {"type": "boolean"}, "delete": {"type": "boolean"}, "first_comment": {"type": "boolean"}, "refresh": {"type": "boolean"}}
+      },
+      "Network": {
+        "type": "object", "additionalProperties": false,
+        "required": ["key", "name", "short", "color", "icon", "note", "enabled", "configured", "connectable", "connection_type", "targets", "capabilities", "limits"],
+        "properties": {
+          "key": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+          "name": {"type": "string"}, "short": {"type": "string"},
+          "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}, "icon": {"type": "string"},
+          "note": {"type": ["string", "null"]}, "enabled": {"type": "boolean"},
+          "configured": {"type": "boolean"}, "connectable": {"type": "boolean"},
+          "connection_type": {"enum": ["oauth", "manual"]},
+          "targets": {"type": "array", "items": {"type": "string"}},
+          "capabilities": {"$ref": "#/components/schemas/NetworkCapabilities"},
+          "limits": {"type": "object", "description": "Provider-specific публичные ограничения; набор ключей зависит от сети.", "additionalProperties": true}
+        }
+      },
+      "NetworkResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Network"}}},
+      "NetworkListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Network"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["count"], "properties": {"count": {"type": "integer", "minimum": 0}}}
+        }
+      },
+      "ConnectionStartRequest": {
+        "type": "object", "additionalProperties": false, "required": ["network", "mode"],
+        "properties": {
+          "network": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+          "mode": {"enum": ["oauth", "manual"]},
+          "credentials": {"type": "object", "description": "Provider-specific credentials, уточняемые строгой oneOf-веткой выбранной сети.", "additionalProperties": true, "writeOnly": true, "default": {}}
+        },
+        "oneOf": [
+          {"properties": {"mode": {"const": "oauth"}, "credentials": {"type": "object", "description": "OAuth не принимает ручные credentials.", "additionalProperties": false, "maxProperties": 0}}},
+          {"required": ["credentials"], "properties": {"network": {"enum": ["telegram", "dzen"]}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/TelegramChannelCredentials"}}},
+          {"required": ["credentials"], "properties": {"network": {"const": "vk"}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/VkCommunityCredentials"}}},
+          {"required": ["credentials"], "properties": {"network": {"const": "mastodon"}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/MastodonCredentials"}}},
+          {"required": ["credentials"], "properties": {"network": {"const": "bluesky"}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/BlueskyCredentials"}}},
+          {"required": ["credentials"], "properties": {"network": {"const": "discord"}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/DiscordCredentials"}}},
+          {"required": ["credentials"], "properties": {"network": {"const": "max"}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/MaxCredentials"}}},
+          {"required": ["credentials"], "properties": {"network": {"const": "rutube"}, "mode": {"const": "manual"}, "credentials": {"$ref": "#/components/schemas/RutubeCredentials"}}}
+        ]
+      },
+      "TelegramChannelCredentials": {"type": "object", "additionalProperties": false, "required": ["bot_token", "channel"], "properties": {"bot_token": {"type": "string", "pattern": "^[0-9]{5,20}:[A-Za-z0-9_-]{20,100}$", "writeOnly": true}, "channel": {"type": "string", "minLength": 1, "maxLength": 2000}, "title": {"type": "string", "maxLength": 190}}},
+      "VkCommunityCredentials": {"type": "object", "additionalProperties": false, "required": ["access_token"], "properties": {"access_token": {"type": "string", "minLength": 1, "maxLength": 2000, "writeOnly": true}, "community": {"type": "string", "maxLength": 2000}}},
+      "MastodonCredentials": {"type": "object", "additionalProperties": false, "required": ["instance", "access_token"], "properties": {"instance": {"type": "string", "minLength": 1, "maxLength": 2000}, "access_token": {"type": "string", "minLength": 1, "maxLength": 2000, "writeOnly": true}}},
+      "BlueskyCredentials": {"type": "object", "additionalProperties": false, "required": ["identifier", "app_password"], "properties": {"identifier": {"type": "string", "minLength": 1, "maxLength": 2000}, "app_password": {"type": "string", "minLength": 1, "maxLength": 2000, "writeOnly": true}}},
+      "DiscordCredentials": {"type": "object", "additionalProperties": false, "required": ["webhook_url"], "properties": {"webhook_url": {"type": "string", "format": "uri", "maxLength": 2000, "writeOnly": true}}},
+      "MaxCredentials": {"type": "object", "additionalProperties": false, "required": ["bot_token", "chat"], "properties": {"bot_token": {"type": "string", "minLength": 1, "maxLength": 2000, "writeOnly": true}, "chat": {"type": "string", "minLength": 1, "maxLength": 20, "pattern": "^-?[0-9]{1,19}$", "description": "Числовой chat_id из события MAX Bot API."}, "title": {"type": "string", "maxLength": 190}}},
+      "RutubeCredentials": {"type": "object", "additionalProperties": false, "required": ["access_token"], "properties": {"access_token": {"type": "string", "minLength": 1, "maxLength": 2000, "writeOnly": true}}},
+      "ConnectionConfirmRequest": {
+        "type": "object", "additionalProperties": false, "required": ["candidate_ids"],
+        "properties": {"candidate_ids": {"type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": {"type": "string", "pattern": "^cand_[A-Za-z0-9_-]{32}$"}}}
+      },
+      "ConnectionCandidate": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "target_type", "external_id", "title", "username", "avatar", "already_connected"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^cand_[A-Za-z0-9_-]{32}$"},
+          "target_type": {"type": "string", "maxLength": 32}, "external_id": {"type": "string", "maxLength": 190},
+          "title": {"type": "string", "maxLength": 190}, "username": {"type": ["string", "null"], "maxLength": 190},
+          "avatar": {"type": ["string", "null"], "maxLength": 255}, "already_connected": {"type": "boolean"}
+        }
+      },
+      "ConnectionSession": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "network", "mode", "status", "version", "failure_code", "account_ids", "expires_at", "completed_at", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "network": {"type": "string"}, "mode": {"enum": ["oauth", "manual"]},
+          "status": {"enum": ["pending_authorization", "processing", "awaiting_selection", "completed", "failed", "expired", "cancelled"]},
+          "version": {"type": "integer", "minimum": 1}, "failure_code": {"type": ["string", "null"]},
+          "account_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}, "uniqueItems": true},
+          "candidates": {"type": "array", "items": {"$ref": "#/components/schemas/ConnectionCandidate"}, "readOnly": true},
+          "expires_at": {"type": ["string", "null"], "format": "date-time"}, "completed_at": {"type": ["string", "null"], "format": "date-time"},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "ConnectionResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ConnectionSession"}}},
+      "ConnectionStartSession": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "network", "mode", "status", "version", "failure_code", "account_ids", "expires_at", "completed_at", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "network": {"type": "string"}, "mode": {"enum": ["oauth", "manual"]},
+          "status": {"enum": ["pending_authorization", "processing", "awaiting_selection", "completed", "failed", "expired", "cancelled"]},
+          "version": {"type": "integer", "minimum": 1}, "failure_code": {"type": ["string", "null"]},
+          "account_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}, "uniqueItems": true},
+          "authorization_url": {"type": "string", "format": "uri", "readOnly": true, "description": "Возвращается только OAuth start/replay клиенту с accounts:write."},
+          "candidates": {"type": "array", "items": {"$ref": "#/components/schemas/ConnectionCandidate"}, "readOnly": true},
+          "expires_at": {"type": ["string", "null"], "format": "date-time"}, "completed_at": {"type": ["string", "null"], "format": "date-time"},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "ConnectionStartResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ConnectionStartSession"}}},
+      "Account": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "network", "target_type", "external_id", "title", "username", "avatar", "status", "token_expires_at", "has_error", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "network": {"type": "string", "maxLength": 32},
+          "target_type": {"type": "string", "maxLength": 32}, "external_id": {"type": "string", "maxLength": 190},
+          "title": {"type": "string", "maxLength": 190}, "username": {"type": ["string", "null"], "maxLength": 190},
+          "avatar": {"type": ["string", "null"], "maxLength": 255}, "status": {"enum": ["active", "expired", "error", "disconnected"]},
+          "token_expires_at": {"type": ["string", "null"], "format": "date-time"}, "has_error": {"type": "boolean"},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "AccountResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Account"}}},
+      "AccountListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Account"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
+        }
+      },
+      "AccountVerificationResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"$ref": "#/components/schemas/Account"}, "meta": {"type": "object", "additionalProperties": false, "required": ["verified_remotely", "checked_at"], "properties": {"verified_remotely": {"type": "boolean"}, "checked_at": {"type": "string", "format": "date-time"}}}}
+      },
+      "AccountDisconnectResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "null"}, "meta": {"type": "object", "additionalProperties": false, "required": ["affected_scheduled_post_ids", "moved_to_draft_ids"], "properties": {"affected_scheduled_post_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}}, "moved_to_draft_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}}}}}
+      },
+      "GroupCreateRequest": {
+        "type": "object", "additionalProperties": false, "required": ["name"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 120},
+          "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "default": "#5B4BFF"},
+          "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}, "default": []}
+        }
+      },
+      "GroupUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 120},
+          "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
+        }
+      },
+      "GroupAccountsReplaceRequest": {
+        "type": "object", "additionalProperties": false, "required": ["account_ids"],
+        "properties": {"account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}}
+      },
+      "Group": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "name", "color", "account_ids", "member_count", "version", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "name": {"type": "string", "minLength": 1, "maxLength": 120},
+          "color": {"type": "string", "pattern": "^#[0-9A-F]{6}$"},
+          "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "member_count": {"type": "integer", "minimum": 0, "maximum": 100}, "version": {"type": "integer", "minimum": 1},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "GroupResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Group"}}},
+      "GroupListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Group"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
+        }
+      },
+      "PostCreateRequest": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "title": {"type": "string", "maxLength": 190}, "content": {"type": "string", "maxLength": 100000},
+          "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}], "description": "Только HTTP(S); null или пустая строка очищают ссылку."},
+          "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "group_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
+          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000}
+        }
+      },
+      "PostUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "title": {"type": "string", "maxLength": 190}, "content": {"type": "string", "maxLength": 100000},
+          "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}], "description": "Только HTTP(S); null или пустая строка очищают ссылку."},
+          "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "group_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
+          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000}
+        }
+      },
+      "PostConstraintRequest": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "content": {"type": "string", "maxLength": 100000, "default": ""},
+          "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "maxLength": 500}]},
+          "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}, "default": []},
+          "group_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}, "default": []},
+          "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}, "default": []},
+          "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}, "default": {}},
+          "append_signature": {"type": "boolean", "default": false},
+          "first_comment": {"type": "string", "maxLength": 10000, "default": ""}
+        }
+      },
+      "PostScheduleRequest": {
+        "type": "object", "additionalProperties": false, "required": ["scheduled_at"],
+        "properties": {"scheduled_at": {"type": "string", "format": "date-time", "description": "Будущее время с Z или явным UTC offset."}}
+      },
+      "PublicationPublishRequest": {
+        "type": "object", "additionalProperties": false, "required": ["version"],
+        "properties": {"version": {"type": "integer", "minimum": 1, "description": "Точная версия Post, прочитанная клиентом."}}
+      },
+      "PublicationRetryRequest": {
+        "type": "object", "additionalProperties": false, "required": ["target_ids"],
+        "properties": {"target_ids": {"type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}}
+      },
+      "EmptyJsonObject": {"type": "object", "additionalProperties": false, "maxProperties": 0},
+      "WebhookEvent": {
+        "type": "string",
+        "enum": ["account.connected", "account.disconnected", "account.error", "post.created", "post.updated", "post.scheduled", "post.cancelled", "publication.started", "publication.target_succeeded", "publication.target_failed", "publication.completed", "media.created", "media.deleted"]
+      },
+      "WebhookCreateRequest": {
+        "type": "object", "additionalProperties": false, "required": ["url", "events"],
+        "properties": {
+          "url": {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]://", "minLength": 1, "maxLength": 2048, "description": "Production HTTPS URL; DNS resolution must contain public IPs only."},
+          "events": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"$ref": "#/components/schemas/WebhookEvent"}},
+          "active": {"type": "boolean", "default": true}
+        }
+      },
+      "WebhookUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "url": {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]://", "minLength": 1, "maxLength": 2048},
+          "events": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"$ref": "#/components/schemas/WebhookEvent"}},
+          "active": {"type": "boolean"}
+        }
+      },
+      "WebhookEndpoint": {
+        "type": "object", "additionalProperties": false,
+        "description": "Публичное представление никогда не содержит secret или ciphertext.",
+        "required": ["id", "url", "events", "active", "version", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+          "url": {"type": "string", "format": "uri", "maxLength": 2048},
+          "events": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"$ref": "#/components/schemas/WebhookEvent"}},
+          "active": {"type": "boolean"}, "version": {"type": "integer", "minimum": 1},
+          "created_at": {"type": ["string", "null"], "format": "date-time"},
+          "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "WebhookEndpointWithSecret": {
+        "type": "object", "additionalProperties": false,
+        "description": "Secret показывается только create/rotate и точному idempotency replay.",
+        "required": ["id", "url", "events", "active", "version", "created_at", "updated_at", "secret"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"}, "url": {"type": "string", "format": "uri", "maxLength": 2048},
+          "events": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"$ref": "#/components/schemas/WebhookEvent"}},
+          "active": {"type": "boolean"}, "version": {"type": "integer", "minimum": 1},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"},
+          "secret": {"type": "string", "readOnly": true, "pattern": "^whsec_[A-Za-z0-9_-]{43}$", "description": "32 random bytes encoded as unpadded base64url; never returned by list/get/update."}
+        }
+      },
+      "WebhookResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/WebhookEndpoint"}}},
+      "WebhookSecretResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/WebhookEndpointWithSecret"}}},
+      "WebhookListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/WebhookEndpoint"}}, "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}}
+      },
+      "WebhookDeliveryResponseMetadata": {
+        "type": "object", "additionalProperties": false, "required": ["status", "content_type", "size_bytes", "duration_ms"],
+        "properties": {"status": {"type": ["integer", "null"], "minimum": 100, "maximum": 599}, "content_type": {"type": ["string", "null"], "maxLength": 100}, "size_bytes": {"type": ["integer", "null"], "minimum": 0}, "duration_ms": {"type": ["integer", "null"], "minimum": 0}}
+      },
+      "WebhookDelivery": {
+        "type": "object", "additionalProperties": false,
+        "description": "Redacted resource: no outbox payload, raw response, endpoint secret, internal row IDs or lease fields.",
+        "required": ["id", "event_id", "event_type", "status", "attempts", "max_attempts", "retryable", "available_at", "response", "error", "occurred_at", "created_at", "updated_at", "delivered_at"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"}, "event_id": {"type": "string", "format": "uuid"},
+          "event_type": {"type": "string", "maxLength": 64},
+          "status": {"type": "string", "enum": ["pending", "delivering", "retry_wait", "succeeded", "failed"]},
+          "attempts": {"type": "integer", "minimum": 0}, "max_attempts": {"type": "integer", "minimum": 1}, "retryable": {"type": "boolean"},
+          "available_at": {"type": ["string", "null"], "format": "date-time"},
+          "response": {"anyOf": [{"type": "null"}, {"$ref": "#/components/schemas/WebhookDeliveryResponseMetadata"}]},
+          "error": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code"], "properties": {"code": {"type": "string", "maxLength": 64}}}]},
+          "occurred_at": {"type": ["string", "null"], "format": "date-time"}, "created_at": {"type": ["string", "null"], "format": "date-time"},
+          "updated_at": {"type": ["string", "null"], "format": "date-time"}, "delivered_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "WebhookDeliveryResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/WebhookDelivery"}}},
+      "WebhookDeliveryListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/WebhookDelivery"}}, "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}}
+      },
+      "PublicationJobTarget": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "account", "source_status", "status", "external_id", "external_url", "error", "attempts", "max_attempts", "next_attempt_at", "completed_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1},
+          "account": {
+            "type": "object", "additionalProperties": false, "required": ["id", "network", "title", "username", "status"],
+            "properties": {
+              "id": {"type": "integer", "minimum": 1}, "network": {"type": "string", "maxLength": 32},
+              "title": {"type": "string", "maxLength": 190}, "username": {"type": ["string", "null"], "maxLength": 190},
+              "status": {"type": "string", "maxLength": 20}
+            }
+          },
+          "source_status": {"type": "string", "maxLength": 20},
+          "status": {"type": "string", "enum": ["pending", "running", "retry_wait", "succeeded", "failed", "skipped"]},
+          "external_id": {"type": ["string", "null"], "maxLength": 255},
+          "external_url": {"type": ["string", "null"], "format": "uri", "maxLength": 1000},
+          "error": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "message"], "properties": {"code": {"type": "string", "maxLength": 64}, "message": {"type": "string", "maxLength": 255}}}]},
+          "attempts": {"type": "integer", "minimum": 0}, "max_attempts": {"type": "integer", "minimum": 1},
+          "next_attempt_at": {"type": ["string", "null"], "format": "date-time"}, "completed_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "PublicationJob": {
+        "type": "object", "additionalProperties": false,
+        "description": "Публичное представление намеренно не содержит lease owner/token, request ID и сырые provider payloads.",
+        "required": ["id", "post_id", "type", "status", "attempts", "max_attempts", "error_code", "targets", "created_at", "started_at", "updated_at", "finished_at"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"}, "post_id": {"type": "integer", "minimum": 1},
+          "type": {"type": "string", "enum": ["publish", "retry", "delete_everywhere"]},
+          "status": {"type": "string", "enum": ["queued", "running", "succeeded", "partially_succeeded", "failed", "cancelled"]},
+          "attempts": {"type": "integer", "minimum": 0}, "max_attempts": {"type": "integer", "minimum": 1},
+          "error_code": {"type": ["string", "null"], "maxLength": 64},
+          "targets": {"type": "array", "minItems": 1, "items": {"$ref": "#/components/schemas/PublicationJobTarget"}},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "started_at": {"type": ["string", "null"], "format": "date-time"},
+          "updated_at": {"type": ["string", "null"], "format": "date-time"}, "finished_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "PublicationJobResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PublicationJob"}}},
+      "PublicationJobListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/PublicationJob"}}, "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}}
+      },
+      "ConstraintIssue": {
+        "type": "object", "additionalProperties": false, "required": ["severity", "message", "fix"],
+        "properties": {"severity": {"type": "string", "enum": ["error", "warning"]}, "message": {"type": "string"}, "fix": {"type": "string"}}
+      },
+      "PostConstraintReport": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ok", "blocking", "publishable", "by_network", "requirements", "networks", "target_count", "media_count"],
+        "properties": {
+          "ok": {"type": "boolean", "description": "Нет требований, ошибок или предупреждений."},
+          "blocking": {"type": "boolean", "description": "Есть хотя бы одна provider-specific ошибка severity=error."},
+          "publishable": {"type": "boolean", "description": "Есть цели и контент, блокирующих ошибок нет; предупреждения допустимы."},
+          "by_network": {"type": "object", "description": "Карта ключей сетей к найденным ограничениям.", "additionalProperties": {"type": "array", "items": {"$ref": "#/components/schemas/ConstraintIssue"}}},
+          "requirements": {"type": "array", "items": {"type": "string"}},
+          "networks": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "target_count": {"type": "integer", "minimum": 0, "maximum": 100},
+          "media_count": {"type": "integer", "minimum": 0, "maximum": 20}
+        }
+      },
+      "PostConstraintResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PostConstraintReport"}}},
+      "PostTarget": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "account", "status", "external_url", "error", "attempts"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1},
+          "account": {"type": "object", "additionalProperties": false, "required": ["id", "network", "title", "username", "avatar"], "properties": {"id": {"type": "integer", "minimum": 1}, "network": {"type": "string"}, "title": {"type": "string"}, "username": {"type": ["string", "null"]}, "avatar": {"type": ["string", "null"]}}},
+          "status": {"type": "string", "enum": ["pending", "publishing", "published", "failed", "skipped"]},
+          "external_url": {"type": ["string", "null"], "format": "uri"}, "error": {"type": ["string", "null"]},
+          "attempts": {"type": "integer", "minimum": 0}
+        }
+      },
+      "Post": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "title", "content", "link", "status", "version", "scheduled_at", "published_at", "options", "account_ids", "targets", "media", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "title": {"type": ["string", "null"], "maxLength": 190},
+          "content": {"type": "string"}, "link": {"type": ["string", "null"], "format": "uri"},
+          "status": {"type": "string", "enum": ["draft", "scheduled", "publishing", "published", "partial", "failed"]},
+          "version": {"type": "integer", "minimum": 1}, "scheduled_at": {"type": ["string", "null"], "format": "date-time"},
+          "published_at": {"type": ["string", "null"], "format": "date-time"},
+          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}}},
+          "account_ids": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "targets": {"type": "array", "items": {"$ref": "#/components/schemas/PostTarget"}},
+          "media": {"type": "array", "items": {"$ref": "#/components/schemas/PostMedia"}},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "PostResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Post"}}},
+      "PostMedia": {
+        "type": "object", "additionalProperties": false,
+        "description": "Стабильная immutable-сводка медиа внутри versioned Post. Короткие capability URLs доступны в отдельном Media resource и намеренно не входят в сильный ETag поста.",
+        "required": ["id", "type", "original_name", "mime", "extension", "size", "width", "height", "duration", "resource_url"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "type": {"type": "string", "enum": ["image", "video"]},
+          "original_name": {"type": ["string", "null"], "maxLength": 190},
+          "mime": {"type": "string", "maxLength": 100}, "extension": {"type": "string", "maxLength": 12},
+          "size": {"type": "integer", "minimum": 1}, "width": {"type": ["integer", "null"], "minimum": 1},
+          "height": {"type": ["integer", "null"], "minimum": 1}, "duration": {"type": ["integer", "null"], "minimum": 0},
+          "resource_url": {"type": "string", "format": "uri-reference", "pattern": "^/api/v1/media/[1-9][0-9]*$", "readOnly": true}
+        }
+      },
+      "PostListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/Post"}}, "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}}
+      },
+      "CalendarEvent": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "title", "status", "version", "event_at", "scheduled_at", "published_at", "networks"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "title": {"type": ["string", "null"], "maxLength": 120},
+          "status": {"type": "string", "enum": ["scheduled", "published", "partial", "failed"]},
+          "version": {"type": "integer", "minimum": 1}, "event_at": {"type": "string", "format": "date-time"},
+          "scheduled_at": {"type": ["string", "null"], "format": "date-time"}, "published_at": {"type": ["string", "null"], "format": "date-time"},
+          "networks": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+        }
+      },
+      "CalendarEventListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/CalendarEvent"}}, "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}}}
+      },
+      "AnalyticsFilter": {
+        "type": "object", "additionalProperties": false,
+        "required": ["from", "to", "timezone", "network", "account_id", "group_id", "account_ids"],
+        "properties": {
+          "from": {"type": "string", "format": "date"}, "to": {"type": "string", "format": "date"},
+          "timezone": {"type": "string", "description": "Effective IANA timezone."},
+          "network": {"type": ["string", "null"]}, "account_id": {"type": ["integer", "null"], "minimum": 1},
+          "group_id": {"type": ["integer", "null"], "minimum": 1},
+          "account_ids": {"type": ["array", "null"], "description": "Resolved owned account IDs; null when no account/group constraint exists.", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}
+        }
+      },
+      "AnalyticsResourceMeta": {
+        "type": "object", "additionalProperties": false, "required": ["filter"],
+        "properties": {"filter": {"$ref": "#/components/schemas/AnalyticsFilter"}}
+      },
+      "AnalyticsPageMeta": {
+        "type": "object", "additionalProperties": false, "required": ["filter", "next_cursor", "has_more", "limit"],
+        "properties": {
+          "filter": {"$ref": "#/components/schemas/AnalyticsFilter"},
+          "next_cursor": {"type": ["string", "null"], "description": "HMAC-signed tenant/filter-bound keyset cursor."},
+          "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}
+        }
+      },
+      "AnalyticsMetrics": {
+        "type": "object", "additionalProperties": false,
+        "required": ["posts", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement"],
+        "properties": {
+          "posts": {"type": "integer", "minimum": 0}, "reach": {"type": "integer", "minimum": 0},
+          "impressions": {"type": "integer", "minimum": 0}, "likes": {"type": "integer", "minimum": 0},
+          "comments": {"type": "integer", "minimum": 0}, "shares": {"type": "integer", "minimum": 0},
+          "clicks": {"type": "integer", "minimum": 0}, "engagement": {"type": "integer", "minimum": 0, "description": "likes + comments + shares"}
+        }
+      },
+      "AnalyticsSummary": {
+        "type": "object", "additionalProperties": false, "required": ["metrics", "is_demo"],
+        "properties": {"metrics": {"$ref": "#/components/schemas/AnalyticsMetrics"}, "is_demo": {"type": "boolean", "description": "true, если агрегат содержит хотя бы одну demo/synthetic строку."}}
+      },
+      "AnalyticsSummaryResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"$ref": "#/components/schemas/AnalyticsSummary"}, "meta": {"$ref": "#/components/schemas/AnalyticsResourceMeta"}}
+      },
+      "AnalyticsMetricRow": {
+        "type": "object", "additionalProperties": false,
+        "required": ["date", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "is_demo"],
+        "properties": {
+          "date": {"type": "string", "format": "date"}, "reach": {"type": "integer", "minimum": 0},
+          "impressions": {"type": "integer", "minimum": 0}, "likes": {"type": "integer", "minimum": 0},
+          "comments": {"type": "integer", "minimum": 0}, "shares": {"type": "integer", "minimum": 0},
+          "clicks": {"type": "integer", "minimum": 0}, "engagement": {"type": "integer", "minimum": 0},
+          "is_demo": {"type": "boolean"}
+        }
+      },
+      "AnalyticsNetworkRow": {
+        "type": "object", "additionalProperties": false,
+        "required": ["network", "posts", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "is_demo"],
+        "properties": {
+          "network": {"type": "string"}, "posts": {"type": "integer", "minimum": 0},
+          "reach": {"type": "integer", "minimum": 0}, "impressions": {"type": "integer", "minimum": 0},
+          "likes": {"type": "integer", "minimum": 0}, "comments": {"type": "integer", "minimum": 0},
+          "shares": {"type": "integer", "minimum": 0}, "clicks": {"type": "integer", "minimum": 0},
+          "engagement": {"type": "integer", "minimum": 0}, "is_demo": {"type": "boolean"}
+        }
+      },
+      "AnalyticsAudienceRow": {
+        "type": "object", "additionalProperties": false, "required": ["date", "followers", "reach", "is_demo"],
+        "properties": {"date": {"type": "string", "format": "date"}, "followers": {"type": "integer", "minimum": 0}, "reach": {"type": "integer", "minimum": 0}, "is_demo": {"type": "boolean"}}
+      },
+      "AnalyticsPost": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "title", "published_at", "networks", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "is_demo"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "title": {"type": ["string", "null"]},
+          "published_at": {"type": ["string", "null"], "format": "date-time"},
+          "networks": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "reach": {"type": "integer", "minimum": 0}, "impressions": {"type": "integer", "minimum": 0},
+          "likes": {"type": "integer", "minimum": 0}, "comments": {"type": "integer", "minimum": 0},
+          "shares": {"type": "integer", "minimum": 0}, "clicks": {"type": "integer", "minimum": 0},
+          "engagement": {"type": "integer", "minimum": 0}, "is_demo": {"type": "boolean"}
+        }
+      },
+      "AnalyticsTimeseriesResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AnalyticsMetricRow"}}, "meta": {"$ref": "#/components/schemas/AnalyticsResourceMeta"}}
+      },
+      "AnalyticsNetworksResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AnalyticsNetworkRow"}}, "meta": {"$ref": "#/components/schemas/AnalyticsResourceMeta"}}
+      },
+      "AnalyticsAudienceResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AnalyticsAudienceRow"}}, "meta": {"$ref": "#/components/schemas/AnalyticsResourceMeta"}}
+      },
+      "AnalyticsPostListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AnalyticsPost"}}, "meta": {"$ref": "#/components/schemas/AnalyticsPageMeta"}}
+      },
+      "MediaUploadRequest": {
+        "type": "object", "additionalProperties": false, "required": ["file"],
+        "properties": {"file": {"type": "string", "format": "binary", "writeOnly": true}}
+      },
+      "Media": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "type", "original_name", "mime", "extension", "size", "width", "height", "duration", "status", "content_url", "thumbnail_url", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1}, "type": {"type": "string", "enum": ["image", "video"]},
+          "original_name": {"type": ["string", "null"], "maxLength": 190},
+          "mime": {"type": "string", "maxLength": 100}, "extension": {"type": "string", "maxLength": 12},
+          "size": {"type": "integer", "minimum": 1}, "width": {"type": ["integer", "null"], "minimum": 1},
+          "height": {"type": ["integer", "null"], "minimum": 1}, "duration": {"type": ["integer", "null"], "minimum": 0},
+          "status": {"const": "ready"},
+          "content_url": {"type": "string", "format": "uri", "readOnly": true},
+          "thumbnail_url": {"type": "string", "format": "uri", "readOnly": true},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "MediaResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Media"}}},
+      "MediaListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Media"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
+        }
+      }
+    }
+  }
+}

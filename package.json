@@ -1,0 +1,12 @@
+{
+  "name": "@vedismm/api-contract-validation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12.0 <25"},
+  "scripts": {
+    "lint": "redocly lint openapi/openapi.json --config redocly.yaml --max-problems 100",
+    "check": "node scripts/check-snapshot.mjs"
+  },
+  "devDependencies": {"@redocly/cli": "2.39.0"}
+}
