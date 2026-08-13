@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, приватных медиа и версионированных публикаций. Административные операции в этот контракт не входят.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -25,6 +25,8 @@
     {"name": "Connections", "description": "OAuth/manual state machine для подключения аккаунтов."},
     {"name": "Accounts", "description": "Подключённые пользовательские аккаунты без provider credentials."},
     {"name": "Groups", "description": "Tenant-scoped группы аккаунтов с exact replacement и optimistic concurrency."},
+    {"name": "Tracking links", "description": "Неизменяемые tenant-scoped короткие ссылки с one-way lifecycle."},
+    {"name": "Tracking analytics", "description": "Privacy-safe aggregate-first аналитика кликов по коротким ссылкам."},
     {"name": "Media", "description": "Приватная медиатека, content-sniffed загрузки и короткие HMAC-ссылки."},
     {"name": "Posts", "description": "Транзакционные черновики, preflight, расписание и optimistic concurrency."},
     {"name": "Publication jobs", "description": "Асинхронные tenant-scoped команды публикации, повторов и удаления из соцсетей."},
@@ -579,6 +581,106 @@
         "responses": {"200": {"description":"Группа с новым точным составом.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
       }
     },
+    "/tracking-links": {
+      "get": {
+        "tags": ["Tracking links"], "operationId": "listTrackingLinks", "summary": "Получить активную cursor-страницу коротких ссылок",
+        "description": "Возвращает неархивированные ссылки newest-first. Cursor непрозрачен, подписан и привязан к пользователю; offset не поддерживается.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant-scoped cursor page неархивированных ссылок.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      },
+      "post": {
+        "tags": ["Tracking links"], "operationId": "createTrackingLink", "summary": "Создать неизменяемую короткую ссылку",
+        "description": "Создаёт отдельный destination после strict HTTP(S), service-host и outbound-safety проверки. Destination после создания нельзя изменить; для другого адреса создайте новую ссылку. Persistent idempotency воспроизводит точный завершённый ответ ниже 500 и отклоняет изменённый fingerprint.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TrackingLinkCreateRequest"}}}},
+        "responses": {"201": {"description":"Созданная либо точно воспроизведённая короткая ссылка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-links/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "get": {
+        "tags": ["Tracking links"], "operationId": "getTrackingLink", "summary": "Получить свою короткую ссылку",
+        "description": "Архивная ссылка остаётся доступна прямым tenant-scoped чтением. Destination неизменяем и не имеет PATCH/PUT операции.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "responses": {"200": {"description":"Короткая ссылка текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-links/{id}/disable": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Tracking links"], "operationId": "disableTrackingLink", "summary": "Отключить короткую ссылку",
+        "description": "One-way transition с точным сильным If-Match. Отключённый код больше не перенаправляет и публично отвечает 410; повторное отключение возвращает conflict.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"200": {"description":"Отключённая версия ссылки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-links/{id}/archive": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Tracking links"], "operationId": "archiveTrackingLink", "summary": "Архивировать короткую ссылку",
+        "description": "One-way transition с точным сильным If-Match. Архив скрывает строку из списка и освобождает квоту, но существующий redirect продолжает работать; повторное архивирование возвращает conflict.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"200": {"description":"Архивная версия ссылки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-analytics/summary": {
+      "get": {
+        "tags": ["Tracking analytics"], "operationId": "getTrackingAnalyticsSummary", "summary": "Получить итоговые счётчики переходов",
+        "description": "Aggregate-first privacy-safe snapshot за включительный диапазон UTC-дней. Возвращает только счётчики без raw IP, User-Agent, visitor fingerprints или ciphertext.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"}],
+        "responses": {"200": {"description":"Согласованный aggregate/current snapshot.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-analytics/timeseries": {
+      "get": {
+        "tags": ["Tracking analytics"], "operationId": "getTrackingAnalyticsTimeseries", "summary": "Получить дневной ряд переходов",
+        "description": "UTC-day ordered aggregate/current snapshot без заполнения отсутствующих дней искусственными строками.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"}],
+        "responses": {"200": {"description":"Дневные privacy-safe счётчики.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsTimeseriesResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-analytics/links": {
+      "get": {
+        "tags": ["Tracking analytics"], "operationId": "listTrackingAnalyticsLinks", "summary": "Получить аналитику по коротким ссылкам",
+        "description": "Стабильный ascending identity cursor подписан и привязан к tenant и полному фильтру; mutable metric в cursor не входит.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"},{"$ref":"#/components/parameters/TrackingAnalyticsLimit"},{"$ref":"#/components/parameters/CursorQuery"}],
+        "responses": {"200": {"description":"Filter-bound cursor page по link identity.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsLinkListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-analytics/posts": {
+      "get": {
+        "tags": ["Tracking analytics"], "operationId": "listTrackingAnalyticsPosts", "summary": "Получить аналитику по post target",
+        "description": "Страница immutable post/target attribution; snapshot продолжает отражать поддержанную цель после удаления live target.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"},{"$ref":"#/components/parameters/TrackingAnalyticsLimit"},{"$ref":"#/components/parameters/CursorQuery"}],
+        "responses": {"200": {"description":"Filter-bound cursor page по post/target identity.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-analytics/sources": {
+      "get": {
+        "tags": ["Tracking analytics"], "operationId": "listTrackingAnalyticsSources", "summary": "Получить безопасные источники переходов",
+        "description": "Возвращает canonical UTM values и только host для referer; path, query, IP literals и raw заголовки не раскрываются. Cursor сохраняет точную binary identity.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"},{"$ref":"#/components/parameters/TrackingAnalyticsLimit"},{"$ref":"#/components/parameters/CursorQuery"}],
+        "responses": {"200": {"description":"Filter-bound cursor page безопасных source dimensions.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsSourceListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
+    "/tracking-analytics/geo": {
+      "get": {
+        "tags": ["Tracking analytics"], "operationId": "getTrackingAnalyticsGeo", "summary": "Получить coarse географию переходов",
+        "description": "Страны появляются с первого human click выбранного периода. Города возвращаются локальным GeoJSON только при не менее трёх human clicks; centroid округлён до 0,1°, внешних tile URL нет.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
+        "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"}],
+        "responses": {"200": {"description":"Coarse countries и local GeoJSON city features.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsGeoResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+      }
+    },
     "/media-content": {
       "get": {
         "tags": ["Media"], "operationId": "getSignedMediaContent", "summary": "Получить медиа по короткой HMAC-ссылке", "security": [],
@@ -766,14 +868,14 @@
     "/analytics/summary": {
       "get": {
         "tags": ["Analytics"], "operationId": "getAnalyticsSummary", "summary": "Получить итоговые метрики",
-        "description": "Строго tenant-scoped агрегат опубликованных targets. Неизвестные query-параметры отклоняются; demo и реальные строки смешиваются только с явным is_demo.",
+        "description": "Строго tenant-scoped агрегат реальных метрик опубликованных targets активных аккаунтов. Неизвестные query-параметры отклоняются; недоступные показатели перечислены отдельно от подтверждённых нулей.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
         "parameters": [
           {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
           {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
           {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
         ],
-        "responses": {"200": {"description":"Итоговые tenant-scoped метрики; пустой набор возвращает типизированные нули и is_demo=false.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Итоговые tenant-scoped метрики. available_metrics отличает полученный от провайдера ноль от недоступного показателя; синтетические значения не возвращаются.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
       }
     },
     "/analytics/timeseries": {
@@ -938,6 +1040,12 @@
       "AnalyticsNetwork": {"name": "network", "in": "query", "required": false, "description": "Ключ включённой сети.", "schema": {"type": "string", "enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}},
       "AnalyticsAccountId": {"name": "account_id", "in": "query", "required": false, "description": "ID принадлежащего пользователю аккаунта; unknown и foreign ID отклоняют запрос целиком.", "schema": {"type": "integer", "minimum": 1}},
       "AnalyticsGroupId": {"name": "group_id", "in": "query", "required": false, "description": "ID принадлежащей пользователю группы. До metrics query группа разрешается в owned account IDs; совместно с account_id применяется пересечение.", "schema": {"type": "integer", "minimum": 1}},
+      "TrackingAnalyticsFrom": {"name": "from", "in": "query", "required": true, "description": "Первый включительный UTC-день в формате YYYY-MM-DD.", "schema": {"type": "string", "format": "date"}},
+      "TrackingAnalyticsTo": {"name": "to", "in": "query", "required": true, "description": "Последний включительный UTC-день; диапазон from..to содержит не более 366 календарных дней.", "schema": {"type": "string", "format": "date"}},
+      "TrackingAnalyticsLinkId": {"name": "link_id", "in": "query", "required": false, "description": "Положительный ID принадлежащей текущему пользователю короткой ссылки.", "schema": {"type": "integer", "minimum": 1}},
+      "TrackingAnalyticsPostId": {"name": "post_id", "in": "query", "required": false, "description": "Положительный ID принадлежащей текущему пользователю публикации.", "schema": {"type": "integer", "minimum": 1}},
+      "TrackingAnalyticsNetwork": {"name": "network", "in": "query", "required": false, "description": "Точный ключ включённой социальной сети.", "schema": {"type": "string", "enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}},
+      "TrackingAnalyticsLimit": {"name": "limit", "in": "query", "required": false, "description": "Размер cursor-страницы links/posts/sources.", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}},
       "IfMatch": {"name": "If-Match", "in": "header", "required": true, "description": "Сильный ETag текущей версии ресурса.", "schema": {"type": "string", "pattern": "^\\\"v[1-9][0-9]*\\\"$"}},
       "IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "description": "8–200 печатных ASCII-символов без пробелов; ключ на 24 часа scoped к authenticated subject, HTTP method и route template. Binary-safe fingerprint связывает конкретный path, канонический query, Content-Type, If-Match и каноническое тело. Полностью тот же запрос воспроизводит первый завершённый ответ ниже 500, включая детерминированный 4xx; 5xx не сохраняется. Изменённая семантика запроса получает 409. При конкурентном выполнении возможен 409 idempotency_in_progress с Retry-After.", "schema": {"type": "string", "minLength": 8, "maxLength": 200, "pattern": "^[!-~]+$"}},
       "NetworkKey": {"name": "key", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"}}
@@ -975,7 +1083,7 @@
       "RateLimited": {"description":"Rate limit превышен.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "InternalError": {"description":"Redacted внутренняя ошибка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "BadGateway": {"description":"Внешний provider временно недоступен; внутренние детали и credentials скрыты.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
-      "ServiceUnavailable": {"description":"Критическое защитное хранилище временно недоступно.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
+      "ServiceUnavailable": {"description":"Сервис временно недоступен; для dark rollout код problem response может быть feature_disabled.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
     },
     "schemas": {
       "ApiProblem": {
@@ -1238,13 +1346,19 @@
       "ConnectionStartResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ConnectionStartSession"}}},
       "Account": {
         "type": "object", "additionalProperties": false,
-        "required": ["id", "network", "target_type", "external_id", "title", "username", "avatar", "status", "token_expires_at", "has_error", "created_at", "updated_at"],
+        "required": ["id", "network", "connection_mode", "target_type", "external_id", "title", "username", "avatar", "status", "token_expires_at", "last_health_check_at", "attention_required", "attention_reason", "recommended_action", "has_error", "created_at", "updated_at"],
         "properties": {
           "id": {"type": "integer", "minimum": 1}, "network": {"type": "string", "maxLength": 32},
+          "connection_mode": {"type": "string", "enum": ["oauth", "manual"], "description": "Определяет доступное действие восстановления: переподключение OAuth или замена ручных credentials."},
           "target_type": {"type": "string", "maxLength": 32}, "external_id": {"type": "string", "maxLength": 190},
           "title": {"type": "string", "maxLength": 190}, "username": {"type": ["string", "null"], "maxLength": 190},
           "avatar": {"type": ["string", "null"], "maxLength": 255}, "status": {"enum": ["active", "expired", "error", "disconnected"]},
-          "token_expires_at": {"type": ["string", "null"], "format": "date-time"}, "has_error": {"type": "boolean"},
+          "token_expires_at": {"type": ["string", "null"], "format": "date-time"},
+          "last_health_check_at": {"type": ["string", "null"], "format": "date-time"},
+          "attention_required": {"type": "boolean"},
+          "attention_reason": {"type": ["string", "null"], "enum": ["verification_failed", "credentials_expired", "credentials_expiring", null]},
+          "recommended_action": {"type": ["string", "null"], "enum": ["reconnect", "edit_credentials", null]},
+          "has_error": {"type": "boolean"},
           "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
         }
       },
@@ -1302,6 +1416,90 @@
           "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
         }
       },
+      "TrackingLinkCreateRequest": {
+        "type": "object", "additionalProperties": false, "required": ["destination_url"],
+        "properties": {"destination_url": {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 2048, "description": "Публичный HTTP(S) destination без credentials и service-owned tracking host."}}
+      },
+      "TrackingLink": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "code", "short_url", "destination_url", "version", "disabled_at", "archived_at", "created_at", "updated_at"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1},
+          "code": {"type": "string", "pattern": "^[0-9A-Za-z]{9}$"},
+          "short_url": {"type": "string", "format": "uri", "pattern": "^https://go\\.vedismm\\.ru/[0-9A-Za-z]{9}$", "readOnly": true},
+          "destination_url": {"type": "string", "format": "uri", "maxLength": 2048, "readOnly": true, "description": "Исходный destination неизменяем после создания; другой адрес требует новой ссылки."},
+          "version": {"type": "integer", "minimum": 1},
+          "disabled_at": {"type": ["string", "null"], "format": "date-time"},
+          "archived_at": {"type": ["string", "null"], "format": "date-time"},
+          "created_at": {"type": ["string", "null"], "format": "date-time"},
+          "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "TrackingLinkResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/TrackingLink"}}},
+      "TrackingLinkListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingLink"}},
+          "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
+        }
+      },
+      "TrackingAnalyticsFilter": {
+        "type": "object", "additionalProperties": false, "required": ["from", "to", "link_id", "post_id", "network"],
+        "properties": {"from": {"type": "string", "format": "date"}, "to": {"type": "string", "format": "date"}, "link_id": {"type": ["integer", "null"], "minimum": 1}, "post_id": {"type": ["integer", "null"], "minimum": 1}, "network": {"type": ["string", "null"]}}
+      },
+      "TrackingAnalyticsSummary": {
+        "type": "object", "additionalProperties": false,
+        "required": ["human_clicks", "unique_visitors", "unknown_bot_clicks", "known_bot_clicks"],
+        "properties": {"human_clicks": {"type": "integer", "minimum": 0}, "unique_visitors": {"type": "integer", "minimum": 0}, "unknown_bot_clicks": {"type": "integer", "minimum": 0}, "known_bot_clicks": {"type": "integer", "minimum": 0}}
+      },
+      "TrackingAnalyticsTimeseriesRow": {
+        "type": "object", "additionalProperties": false,
+        "required": ["date", "human_clicks", "unique_visitors", "unknown_bot_clicks", "known_bot_clicks"],
+        "properties": {"date": {"type": "string", "format": "date"}, "human_clicks": {"type": "integer", "minimum": 0}, "unique_visitors": {"type": "integer", "minimum": 0}, "unknown_bot_clicks": {"type": "integer", "minimum": 0}, "known_bot_clicks": {"type": "integer", "minimum": 0}}
+      },
+      "TrackingAnalyticsLinkRow": {
+        "type": "object", "additionalProperties": false,
+        "required": ["link_id", "code", "post_id", "post_target_id", "network", "human_clicks", "unique_visitors", "unknown_bot_clicks", "known_bot_clicks"],
+        "properties": {"link_id": {"type": "integer", "minimum": 1}, "code": {"type": "string", "pattern": "^[0-9A-Za-z]{9}$"}, "post_id": {"type": ["integer", "null"], "minimum": 1}, "post_target_id": {"type": ["integer", "null"], "minimum": 1}, "network": {"type": "string"}, "human_clicks": {"type": "integer", "minimum": 0}, "unique_visitors": {"type": "integer", "minimum": 0}, "unknown_bot_clicks": {"type": "integer", "minimum": 0}, "known_bot_clicks": {"type": "integer", "minimum": 0}}
+      },
+      "TrackingAnalyticsPostRow": {
+        "type": "object", "additionalProperties": false,
+        "required": ["post_id", "post_target_id", "title", "network", "human_clicks", "unique_visitors", "unknown_bot_clicks", "known_bot_clicks"],
+        "properties": {"post_id": {"type": "integer", "minimum": 1}, "post_target_id": {"type": ["integer", "null"], "minimum": 1}, "title": {"type": ["string", "null"]}, "network": {"type": "string"}, "human_clicks": {"type": "integer", "minimum": 0}, "unique_visitors": {"type": "integer", "minimum": 0}, "unknown_bot_clicks": {"type": "integer", "minimum": 0}, "known_bot_clicks": {"type": "integer", "minimum": 0}}
+      },
+      "TrackingAnalyticsSourceRow": {
+        "type": "object", "additionalProperties": false,
+        "required": ["source_type", "value", "human_clicks", "unique_visitors", "unknown_bot_clicks", "known_bot_clicks"],
+        "properties": {"source_type": {"type": "string", "enum": ["referer", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"]}, "value": {"type": "string", "minLength": 1, "maxLength": 255}, "human_clicks": {"type": "integer", "minimum": 0}, "unique_visitors": {"type": "integer", "minimum": 0}, "unknown_bot_clicks": {"type": "integer", "minimum": 0}, "known_bot_clicks": {"type": "integer", "minimum": 0}}
+      },
+      "TrackingAnalyticsResourceMeta": {"type": "object", "additionalProperties": false, "required": ["filter"], "properties": {"filter": {"$ref": "#/components/schemas/TrackingAnalyticsFilter"}}},
+      "TrackingAnalyticsPageMeta": {
+        "type": "object", "additionalProperties": false, "required": ["filter", "next_cursor", "has_more", "limit"],
+        "properties": {"filter": {"$ref": "#/components/schemas/TrackingAnalyticsFilter"}, "next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}
+      },
+      "TrackingAnalyticsSummaryResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"$ref": "#/components/schemas/TrackingAnalyticsSummary"}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsResourceMeta"}}},
+      "TrackingAnalyticsTimeseriesResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingAnalyticsTimeseriesRow"}}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsResourceMeta"}}},
+      "TrackingAnalyticsLinkListResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingAnalyticsLinkRow"}}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsPageMeta"}}},
+      "TrackingAnalyticsPostListResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingAnalyticsPostRow"}}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsPageMeta"}}},
+      "TrackingAnalyticsSourceListResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingAnalyticsSourceRow"}}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsPageMeta"}}},
+      "TrackingGeoCountry": {"type": "object", "additionalProperties": false, "required": ["country_code", "human_clicks"], "properties": {"country_code": {"type": "string", "pattern": "^[A-Z]{2}$"}, "human_clicks": {"type": "integer", "minimum": 1}}},
+      "TrackingGeoFeatureProperties": {"type": "object", "additionalProperties": false, "required": ["country_code", "region_name", "city_name", "human_clicks"], "properties": {"country_code": {"type": "string", "pattern": "^[A-Z]{2}$"}, "region_name": {"type": "string"}, "city_name": {"type": "string", "minLength": 1}, "human_clicks": {"type": "integer", "minimum": 3}}},
+      "TrackingGeoPoint": {
+        "type": "object", "additionalProperties": false, "required": ["type", "coordinates"],
+        "properties": {"type": {"const": "Point"}, "coordinates": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": -180, "maximum": 180}, {"type": "number", "minimum": -90, "maximum": 90}], "items": false, "description": "[longitude, latitude], округлённые до 0,1°."}}
+      },
+      "TrackingGeoFeature": {
+        "type": "object", "additionalProperties": false, "description": "City feature появляется только при 3 или более human clicks выбранного периода.",
+        "required": ["type", "geometry", "properties"], "properties": {"type": {"const": "Feature"}, "geometry": {"$ref": "#/components/schemas/TrackingGeoPoint"}, "properties": {"$ref": "#/components/schemas/TrackingGeoFeatureProperties"}}
+      },
+      "TrackingGeoFeatureCollection": {"type": "object", "additionalProperties": false, "required": ["type", "features"], "properties": {"type": {"const": "FeatureCollection"}, "features": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingGeoFeature"}}}},
+      "TrackingAnalyticsGeo": {"type": "object", "additionalProperties": false, "required": ["countries", "cities"], "properties": {"countries": {"type": "array", "items": {"$ref": "#/components/schemas/TrackingGeoCountry"}}, "cities": {"$ref": "#/components/schemas/TrackingGeoFeatureCollection"}}},
+      "TrackingAnalyticsGeoResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"$ref": "#/components/schemas/TrackingAnalyticsGeo"}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsResourceMeta"}}},
+      "TrackingSettings": {
+        "type": "object", "additionalProperties": false, "required": ["shorten_links", "add_source"],
+        "properties": {"shorten_links": {"type": "boolean", "default": false, "description": "Создавать per-target immutable short links только при формировании delivery snapshot."}, "add_source": {"type": "boolean", "default": false, "description": "Добавлять network source перед сокращением; не переписывает сохранённый author content."}}
+      },
+      "PostTrackingRequestOptions": {"type": "object", "additionalProperties": false, "required": ["tracking"], "properties": {"tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
       "PostCreateRequest": {
         "type": "object", "additionalProperties": false,
         "properties": {
@@ -1311,7 +1509,8 @@
           "group_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
-          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000}
+          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
+          "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
         }
       },
       "PostUpdateRequest": {
@@ -1323,7 +1522,8 @@
           "group_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
-          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000}
+          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
+          "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
         }
       },
       "PostConstraintRequest": {
@@ -1354,7 +1554,7 @@
       "EmptyJsonObject": {"type": "object", "additionalProperties": false, "maxProperties": 0},
       "WebhookEvent": {
         "type": "string",
-        "enum": ["account.connected", "account.disconnected", "account.error", "post.created", "post.updated", "post.scheduled", "post.cancelled", "publication.started", "publication.target_succeeded", "publication.target_failed", "publication.completed", "media.created", "media.deleted"]
+        "enum": ["account.connected", "account.credentials_updated", "account.disconnected", "account.error", "account.reconnected", "post.created", "post.updated", "post.scheduled", "post.cancelled", "publication.started", "publication.target_succeeded", "publication.target_failed", "publication.completed", "media.created", "media.deleted"]
       },
       "WebhookCreateRequest": {
         "type": "object", "additionalProperties": false, "required": ["url", "events"],
@@ -1509,7 +1709,7 @@
           "status": {"type": "string", "enum": ["draft", "scheduled", "publishing", "published", "partial", "failed"]},
           "version": {"type": "integer", "minimum": 1}, "scheduled_at": {"type": ["string", "null"], "format": "date-time"},
           "published_at": {"type": ["string", "null"], "format": "date-time"},
-          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}}},
+          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
           "account_ids": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "targets": {"type": "array", "items": {"$ref": "#/components/schemas/PostTarget"}},
           "media": {"type": "array", "items": {"$ref": "#/components/schemas/PostMedia"}},
@@ -1582,9 +1782,19 @@
           "clicks": {"type": "integer", "minimum": 0}, "engagement": {"type": "integer", "minimum": 0, "description": "likes + comments + shares"}
         }
       },
+      "AnalyticsMetricAvailability": {
+        "type": "array", "uniqueItems": true,
+        "description": "Детерминированный список показателей, полученных из API соцсети. Отсутствующий элемент означает недоступность, а не числовой ноль.",
+        "items": {"type": "string", "enum": ["reach", "impressions", "likes", "comments", "shares", "clicks", "engagement"]}
+      },
+      "AnalyticsAudienceAvailability": {
+        "type": "array", "uniqueItems": true,
+        "description": "Детерминированный список доступных показателей аудитории.",
+        "items": {"type": "string", "enum": ["followers", "reach"]}
+      },
       "AnalyticsSummary": {
-        "type": "object", "additionalProperties": false, "required": ["metrics", "is_demo"],
-        "properties": {"metrics": {"$ref": "#/components/schemas/AnalyticsMetrics"}, "is_demo": {"type": "boolean", "description": "true, если агрегат содержит хотя бы одну demo/synthetic строку."}}
+        "type": "object", "additionalProperties": false, "required": ["metrics", "available_metrics", "is_demo"],
+        "properties": {"metrics": {"$ref": "#/components/schemas/AnalyticsMetrics"}, "available_metrics": {"$ref": "#/components/schemas/AnalyticsMetricAvailability"}, "is_demo": {"type": "boolean", "const": false, "description": "Сохранено для обратной совместимости; синтетическая аналитика отключена."}}
       },
       "AnalyticsSummaryResponse": {
         "type": "object", "additionalProperties": false, "required": ["data", "meta"],
@@ -1592,33 +1802,36 @@
       },
       "AnalyticsMetricRow": {
         "type": "object", "additionalProperties": false,
-        "required": ["date", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "is_demo"],
+        "required": ["date", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "available_metrics", "is_demo"],
         "properties": {
           "date": {"type": "string", "format": "date"}, "reach": {"type": "integer", "minimum": 0},
           "impressions": {"type": "integer", "minimum": 0}, "likes": {"type": "integer", "minimum": 0},
           "comments": {"type": "integer", "minimum": 0}, "shares": {"type": "integer", "minimum": 0},
           "clicks": {"type": "integer", "minimum": 0}, "engagement": {"type": "integer", "minimum": 0},
-          "is_demo": {"type": "boolean"}
+          "available_metrics": {"$ref": "#/components/schemas/AnalyticsMetricAvailability"},
+          "is_demo": {"type": "boolean", "const": false}
         }
       },
       "AnalyticsNetworkRow": {
         "type": "object", "additionalProperties": false,
-        "required": ["network", "posts", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "is_demo"],
+        "required": ["network", "posts", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "available_metrics", "is_demo"],
         "properties": {
           "network": {"type": "string"}, "posts": {"type": "integer", "minimum": 0},
           "reach": {"type": "integer", "minimum": 0}, "impressions": {"type": "integer", "minimum": 0},
           "likes": {"type": "integer", "minimum": 0}, "comments": {"type": "integer", "minimum": 0},
           "shares": {"type": "integer", "minimum": 0}, "clicks": {"type": "integer", "minimum": 0},
-          "engagement": {"type": "integer", "minimum": 0}, "is_demo": {"type": "boolean"}
+          "engagement": {"type": "integer", "minimum": 0},
+          "available_metrics": {"$ref": "#/components/schemas/AnalyticsMetricAvailability"},
+          "is_demo": {"type": "boolean", "const": false}
         }
       },
       "AnalyticsAudienceRow": {
-        "type": "object", "additionalProperties": false, "required": ["date", "followers", "reach", "is_demo"],
-        "properties": {"date": {"type": "string", "format": "date"}, "followers": {"type": "integer", "minimum": 0}, "reach": {"type": "integer", "minimum": 0}, "is_demo": {"type": "boolean"}}
+        "type": "object", "additionalProperties": false, "required": ["date", "followers", "reach", "available_metrics", "is_demo"],
+        "properties": {"date": {"type": "string", "format": "date"}, "followers": {"type": "integer", "minimum": 0}, "reach": {"type": "integer", "minimum": 0}, "available_metrics": {"$ref": "#/components/schemas/AnalyticsAudienceAvailability"}, "is_demo": {"type": "boolean", "const": false}}
       },
       "AnalyticsPost": {
         "type": "object", "additionalProperties": false,
-        "required": ["id", "title", "published_at", "networks", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "is_demo"],
+        "required": ["id", "title", "published_at", "networks", "reach", "impressions", "likes", "comments", "shares", "clicks", "engagement", "available_metrics", "is_demo"],
         "properties": {
           "id": {"type": "integer", "minimum": 1}, "title": {"type": ["string", "null"]},
           "published_at": {"type": ["string", "null"], "format": "date-time"},
@@ -1626,7 +1839,9 @@
           "reach": {"type": "integer", "minimum": 0}, "impressions": {"type": "integer", "minimum": 0},
           "likes": {"type": "integer", "minimum": 0}, "comments": {"type": "integer", "minimum": 0},
           "shares": {"type": "integer", "minimum": 0}, "clicks": {"type": "integer", "minimum": 0},
-          "engagement": {"type": "integer", "minimum": 0}, "is_demo": {"type": "boolean"}
+          "engagement": {"type": "integer", "minimum": 0},
+          "available_metrics": {"$ref": "#/components/schemas/AnalyticsMetricAvailability"},
+          "is_demo": {"type": "boolean", "const": false}
         }
       },
       "AnalyticsTimeseriesResponse": {

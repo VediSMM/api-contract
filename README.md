@@ -3,11 +3,22 @@
 This repository publishes a versioned snapshot of the public VediSMM API v1
 contract. It is not the source of truth: contract changes originate in the main
 VediSMM project, whose canonical `docs/openapi.json` is copied here without byte
-changes. Do not edit `openapi/openapi.json` directly.
+changes except for the repository release version in `openapi.info.version` and
+the approved public-contract corrections: the `TrackingSettings` schema name
+and `readOnly` resource destination metadata. Do not edit
+`openapi/openapi.json` directly.
 
-The current snapshot version is recorded in `VERSION`. `openapi.sha256` contains
-the SHA-256 digest of the exact `openapi/openapi.json` bytes. Verify the version,
-operation inventory, server, administrative-path boundary, and digest with:
+The current snapshot is version 1.1.0. It adds five tracking-link lifecycle
+operations and six privacy-safe analytics operations, including explicit
+`tracking:read`/`tracking:write` scopes, idempotent creation, ETag/If-Match
+concurrency, cursor pagination, and GeoJSON minimized to safe aggregate data.
+Tracking remains disabled by default in post settings. All 11 operations
+document the dark-rollout `503 feature_disabled` response.
+
+The snapshot version is recorded in `VERSION`. `openapi.sha256` contains the
+SHA-256 digest of the exact versioned `openapi/openapi.json` bytes. Verify the
+version, operation inventory, server, administrative-path boundary, and digest
+with:
 
 ```sh
 npm run check
