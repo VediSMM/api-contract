@@ -33,7 +33,6 @@ Go 1.26 или новее:
 npm ci --ignore-scripts
 npm run check
 npm run lint
-go run github.com/oasdiff/oasdiff@v1.17.0 validate openapi/openapi.json
 ```
 
 Документация API для людей доступна по адресу

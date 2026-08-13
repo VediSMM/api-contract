@@ -46,16 +46,5 @@ jobs:
         run: npm run lint
       - name: Run checker tests
         run: node --test scripts/check-snapshot.test.mjs
-      - name: Set up Go
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          # oasdiff v1.17.0 declares Go 1.26; pin the toolchain instead of
-          # relying on an implicit GOTOOLCHAIN download.
-          go-version: '1.26.5'
-          cache: false
-      - name: Validate with oasdiff
-        if: matrix.os == 'ubuntu-latest'
-        run: go run github.com/oasdiff/oasdiff@v1.17.0 validate openapi/openapi.json
       - name: Check whitespace errors
         run: git diff --check

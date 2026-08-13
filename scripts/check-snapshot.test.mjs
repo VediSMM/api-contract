@@ -94,6 +94,13 @@ test('the canonical snapshot exposes the tracking links contract', async () => {
   assert.match(spec.components.responses.ServiceUnavailable.description, /feature_disabled/);
 });
 
+test('CI uses an OpenAPI 3.1 validator that accepts boolean schemas', async () => {
+  const workflow = await readFile(resolve(sourceRoot, '.github/workflows/ci.yml'), 'utf8');
+
+  assert.match(workflow, /run: npm run lint/);
+  assert.doesNotMatch(workflow, /oasdiff.*validate/);
+});
+
 test('the release snapshot has only the approved deltas from the verified site snapshot', async () => {
   const releaseBytes = await readFile(resolve(sourceRoot, 'openapi/openapi.json'));
   const releaseText = releaseBytes.toString('utf8');
