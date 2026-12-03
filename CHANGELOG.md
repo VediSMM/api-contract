@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0] - 2026-12-03
+
+- Sync the public contract with the canonical website OpenAPI.
+- Add calendar readiness, atomic CSV preview and commit, and recovery of a confirmed skipped destination.
+- Include the previously shipped account, project, story, and agent publication contracts.
+
 ## [1.1.0] - 2026-08-13
 
 - Added five immutable tracking-link lifecycle operations and six privacy-safe

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.1.0",
-    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, приватных медиа и версионированных публикаций. Административные операции в этот контракт не входят.",
+    "version": "1.5.0",
+    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Административные операции в этот контракт не входят.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
       "name": "VediSMM API Terms of Service",
@@ -25,10 +25,12 @@
     {"name": "Connections", "description": "OAuth/manual state machine для подключения аккаунтов."},
     {"name": "Accounts", "description": "Подключённые пользовательские аккаунты без provider credentials."},
     {"name": "Groups", "description": "Tenant-scoped группы аккаунтов с exact replacement и optimistic concurrency."},
+    {"name": "Projects", "description": "Tenant-scoped профили проектов, политики и приватные брендовые assets."},
     {"name": "Tracking links", "description": "Неизменяемые tenant-scoped короткие ссылки с one-way lifecycle."},
     {"name": "Tracking analytics", "description": "Privacy-safe aggregate-first аналитика кликов по коротким ссылкам."},
     {"name": "Media", "description": "Приватная медиатека, content-sniffed загрузки и короткие HMAC-ссылки."},
     {"name": "Posts", "description": "Транзакционные черновики, preflight, расписание и optimistic concurrency."},
+    {"name": "Plugin publications", "description": "Draft, immutable preflight и одноразовое подтверждение публикации из agent clients."},
     {"name": "Publication jobs", "description": "Асинхронные tenant-scoped команды публикации, повторов и удаления из соцсетей."},
     {"name": "Calendar", "description": "Tenant-scoped календарь публикаций с ограниченным диапазоном и cursor pagination."},
     {"name": "Analytics", "description": "Tenant-scoped метрики публикаций и аудитории со строгими общими фильтрами."},
@@ -179,6 +181,309 @@
     }
   ],
   "paths": {
+    "/calendar/readiness": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "getCalendarReadiness",
+        "summary": "Проверить запланированные публикации",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "calendar:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Прогноз по сохранённому состоянию подключений и подтверждённые пропуски в пределах окна. До 100 детальных строк в каждом списке.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CalendarReadiness"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Прогноз по сохранённому состоянию подключений и подтверждённые пропуски в пределах окна. До 100 детальных строк в каждом списке.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 7
+            }
+          }
+        ]
+      }
+    },
+    "/calendar/import/preview": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "previewCalendarImport",
+        "summary": "Проверить CSV без записи",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Возвращает даты, аккаунты, изображения, проблемы по строкам и отпечаток пригодного пакета.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CalendarImportPreview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Возвращает даты, аккаунты, изображения, проблемы по строкам и отпечаток пригодного пакета.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarImportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calendar/import/commit": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "commitCalendarImport",
+        "summary": "Запланировать проверенный CSV",
+        "description": "Записывает пакет целиком только при совпадении отпечатка предпросмотра. Для точного повтора передайте прежний Idempotency-Key.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:write",
+          "posts:publish"
+        ],
+        "responses": {
+          "201": {
+            "description": "Записывает пакет целиком только при совпадении отпечатка предпросмотра. Для точного повтора передайте прежний Idempotency-Key.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CalendarImportResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarImportCommitRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/posts/{id}/recover": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Publication jobs"
+        ],
+        "operationId": "recoverPostTarget",
+        "summary": "Восстановить пропущенную копию после переподключения",
+        "description": "Создаёт задание для одной подтверждённо пропущенной цели. Если указано будущее scheduled_at, задание ждёт до указанного срока. Успешная или неопределённая отправка исключена.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:publish"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostRecoveryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/PublicationJobAccepted",
+            "description": "Копия поставлена в очередь, статус нужно читать по Location."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {"$ref": "#/components/responses/PreconditionFailed"},
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/ping": {
       "get": {
         "tags": ["System"], "operationId": "ping", "summary": "Проверить доступность API", "security": [],
@@ -565,9 +870,10 @@
       },
       "delete": {
         "tags": ["Groups"], "operationId": "deleteGroup", "summary": "Удалить актуальную версию группы",
+        "description": "Удаление группы, связанной хотя бы с одним активным или архивным проектом, намеренно отклоняется 409 group_in_use; сначала отвяжите проекты.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"204": {"description":"Группа и её membership удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Группа и её membership удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
       }
     },
     "/groups/{id}/accounts": {
@@ -579,6 +885,53 @@
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupAccountsReplaceRequest"}}}},
         "responses": {"200": {"description":"Группа с новым точным составом.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/projects": {
+      "get": {
+        "tags": ["Projects"], "operationId": "listProjects", "summary": "Получить активные профили проектов",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:read"],
+        "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
+        "responses": {"200": {"description":"Tenant-scoped cursor page проектов с безопасными политиками и assets.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "post": {
+        "tags": ["Projects"], "operationId": "createProject", "summary": "Создать серверный профиль проекта",
+        "description": "Политики имеют закрытые allowlists и не принимают raw credentials. Связанная группа должна принадлежать текущему пользователю.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectCreateRequest"}}}},
+        "responses": {"201": {"description":"Созданный проект.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/projects/{project_id}": {
+      "parameters": [{"$ref": "#/components/parameters/ProjectId"}],
+      "get": {
+        "tags": ["Projects"], "operationId": "getProject", "summary": "Получить профиль проекта",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:read"],
+        "responses": {"200": {"description":"Проект текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "patch": {
+        "tags": ["Projects"], "operationId": "updateProject", "summary": "Изменить актуальную версию проекта",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectUpdateRequest"}}}},
+        "responses": {"200": {"description":"Обновлённый проект.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      },
+      "delete": {
+        "tags": ["Projects"], "operationId": "archiveProject", "summary": "Архивировать актуальную версию проекта",
+        "description": "Commit barrier отклоняет архивирование 409 account_unavailable, если аккаунт перестал принимать мутации после аутентификации.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write"],
+        "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
+        "responses": {"204": {"description":"Проект архивирован.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/projects/{project_id}/assets": {
+      "parameters": [{"$ref": "#/components/parameters/ProjectId"}],
+      "post": {
+        "tags": ["Projects"], "operationId": "attachProjectAsset", "summary": "Связать приватное медиа с проектом",
+        "description": "Принимает owned media и EXIF-free provenance; raw provider credentials и storage paths не являются частью ресурса.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write", "media:write"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectAssetAttachRequest"}}}},
+        "responses": {"201": {"description":"Проект с новым asset и увеличенной версией.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
       }
     },
     "/tracking-links": {
@@ -831,6 +1184,48 @@
         "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
       }
     },
+    "/plugin-publications/drafts": {
+      "post": {
+        "tags": ["Plugin publications"], "operationId": "createPluginPublicationDraft", "summary": "Создать draft в контексте версии проекта",
+        "description": "Сохраняет project public ID и текущую project version во внутренних options, не раскрывая их в обычном Post resource.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginDraftRequest"}}}},
+        "responses": {"201": {"description":"Созданный либо точно воспроизведённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/plugin-publications/{id}/preflight": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Plugin publications"], "operationId": "preflightPluginPublication", "summary": "Получить immutable preflight и одноразовое подтверждение",
+        "description": "Approval возвращается только для publishable snapshot, связан с точными project/post versions, content, нормализованной link, first_comment, всеми delivery options, overrides, media hashes, destinations, action и scheduled time и живёт 10 минут. Динамическая per-target tracking rewrite не может быть подтверждена точными байтами, поэтому включённый tracking блокирует approval.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginPreflightRequest"}}}},
+        "responses": {"200": {"description":"Inspectable snapshot; approval равен null при блокирующих ограничениях.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationPreflightResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/plugin-publications/{id}/publish": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Plugin publications"], "operationId": "publishPluginPublication", "summary": "Поставить подтверждённый snapshot в durable queue",
+        "description": "Одноразовый approval token принимается только в строгом JSON body; provider-вызовы выполняются существующим worker после commit.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginPublishRequest"}}}},
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
+    "/plugin-publications/{id}/schedule": {
+      "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
+      "post": {
+        "tags": ["Plugin publications"], "operationId": "schedulePluginPublication", "summary": "Запланировать подтверждённый snapshot",
+        "description": "scheduled_at должен точно совпадать с нормализованным временем подтверждённого preflight; обязательный Idempotency-Key обеспечивает атомарное точное воспроизведение ответа после потребления одноразового approval token.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
+        "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginScheduleRequest"}}}},
+        "responses": {"200": {"description":"Post переведён в scheduled либо ответ точно воспроизведён по Idempotency-Key.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
     "/jobs": {
       "get": {
         "tags": ["Publication jobs"], "operationId": "listPublicationJobs", "summary": "Получить cursor-страницу своих заданий",
@@ -1029,6 +1424,7 @@
     },
     "parameters": {
       "ResourceId": {"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}},
+      "ProjectId": {"name": "project_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
       "PublicationJobId": {"name": "job_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
       "WebhookEndpointId": {"name": "webhook_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
       "WebhookDeliveryId": {"name": "delivery_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}},
@@ -1078,7 +1474,7 @@
       "PayloadTooLarge": {"description":"Тело запроса или загружаемый файл превышает настроенный лимит.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "UnsupportedMediaType": {"description":"Content-Type не соответствует контракту endpoint.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "ValidationError": {"description":"Строгая валидация запроса не пройдена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
-      "PreconditionFailed": {"description":"ETag больше не соответствует актуальной версии ресурса.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "PreconditionFailed": {"description":"ETag больше не соответствует актуальной версии ресурса или версия публикации изменилась после preflight.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "PreconditionRequired": {"description":"Для изменения требуется заголовок If-Match.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "RateLimited": {"description":"Rate limit превышен.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "InternalError": {"description":"Redacted внутренняя ошибка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
@@ -1086,6 +1482,426 @@
       "ServiceUnavailable": {"description":"Сервис временно недоступен; для dark rollout код problem response может быть feature_disabled.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
     },
     "schemas": {
+      "CalendarReadiness": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "days",
+          "affected_targets",
+          "affected_posts",
+          "accounts",
+          "targets_truncated",
+          "missed_targets",
+          "missed_truncated"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "affected_targets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "affected_posts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarAccountImpact"
+            }
+          },
+          "targets_truncated": {
+            "type": "boolean"
+          },
+          "missed_targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarMissedTarget"
+            }
+          },
+          "missed_truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CalendarAccountImpact": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "network",
+          "title",
+          "reason",
+          "recommended_action",
+          "severity",
+          "first_scheduled_at",
+          "affected_targets",
+          "targets"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "network": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recommended_action": {
+            "type": "string",
+            "enum": [
+              "reconnect",
+              "edit_credentials",
+              "retry_verification"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocked",
+              "at_risk",
+              "unknown"
+            ]
+          },
+          "first_scheduled_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "affected_targets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "post_id",
+                "target_id",
+                "scheduled_at",
+                "title"
+              ],
+              "properties": {
+                "post_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "target_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "scheduled_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "CalendarMissedTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "post_id",
+          "target_id",
+          "title",
+          "account_id",
+          "network",
+          "account_title",
+          "skipped_at",
+          "connection_ready"
+        ],
+        "properties": {
+          "version": {"type": "integer", "minimum": 1},
+          "post_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "target_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "account_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "network": {
+            "type": "string"
+          },
+          "account_title": {
+            "type": "string"
+          },
+          "skipped_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "connection_ready": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CalendarImportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "csv"
+        ],
+        "properties": {
+          "csv": {
+            "type": "string",
+            "maxLength": 524288,
+            "description": "CSV UTF-8, до 512 КБ и не более 100 строк публикаций."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Часовой пояс IANA. По умолчанию используется часовой пояс профиля."
+          },
+          "account_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "images": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Имя файла из CSV → ID ранее загруженного приватного изображения."
+          }
+        }
+      },
+      "CalendarImportCommitRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "csv",
+          "preview_hash"
+        ],
+        "properties": {
+          "csv": {
+            "type": "string",
+            "maxLength": 524288,
+            "description": "CSV UTF-8, до 512 КБ и не более 100 строк публикаций."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Часовой пояс IANA. По умолчанию используется часовой пояс профиля."
+          },
+          "account_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "images": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Имя файла из CSV → ID ранее загруженного приватного изображения."
+          },
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "CalendarImportPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "timezone",
+          "ready",
+          "preview_hash",
+          "rows"
+        ],
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "preview_hash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "scheduled_at",
+                "title",
+                "content",
+                "link",
+                "account_ids",
+                "media_ids",
+                "errors",
+                "warnings",
+                "account_issues"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "scheduled_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "account_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "media_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "account_issues": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "account_id",
+                      "reason",
+                      "recommended_action"
+                    ],
+                    "properties": {
+                      "account_id": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "recommended_action": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CalendarImportResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        }
+      },
+      "PostRecoveryRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_id"
+        ],
+        "properties": {
+          "version": {"type": "integer", "minimum": 1},
+          "target_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "scheduled_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ApiProblem": {
         "type": "object", "additionalProperties": false,
         "required": ["type", "title", "status", "code", "detail", "request_id"],
@@ -1188,7 +2004,7 @@
       },
       "SessionResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ApiSession"}}},
       "SessionListResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/ApiSession"}}}},
-      "Scope": {"type": "string", "enum": ["profile:read", "profile:write", "networks:read", "accounts:read", "accounts:write", "groups:read", "groups:write", "media:read", "media:write", "posts:read", "posts:write", "posts:publish", "calendar:read", "analytics:read", "jobs:read", "webhooks:read", "webhooks:write"]},
+      "Scope": {"type": "string", "enum": ["profile:read", "profile:write", "networks:read", "accounts:read", "accounts:write", "groups:read", "groups:write", "media:read", "media:write", "posts:read", "posts:write", "posts:publish", "calendar:read", "analytics:read", "jobs:read", "webhooks:read", "webhooks:write", "tracking:read", "tracking:write", "projects:read", "projects:write"]},
       "PersonalToken": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "prefix", "scopes", "status", "created_at", "last_used_at", "last_ip", "expires_at", "rotated_at", "revoked_at"],
         "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}}
@@ -1202,11 +2018,11 @@
       "PersonalTokenListResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/PersonalToken"}}}},
       "PersonalTokenCreateRequest": {
         "type": "object", "additionalProperties": false, "required": ["name", "scopes"],
-        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 17, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 21, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
       },
       "PersonalTokenUpdateRequest": {
         "type": "object", "additionalProperties": false, "minProperties": 1,
-        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 17, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 21, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
       },
       "NetworkSignatures": {
         "type": "object", "additionalProperties": false,
@@ -1356,8 +2172,8 @@
           "token_expires_at": {"type": ["string", "null"], "format": "date-time"},
           "last_health_check_at": {"type": ["string", "null"], "format": "date-time"},
           "attention_required": {"type": "boolean"},
-          "attention_reason": {"type": ["string", "null"], "enum": ["verification_failed", "credentials_expired", "credentials_expiring", null]},
-          "recommended_action": {"type": ["string", "null"], "enum": ["reconnect", "edit_credentials", null]},
+          "attention_reason": {"type": ["string", "null"], "enum": ["verification_failed", "credentials_expired", "credentials_expiring", "provider_unavailable", null]},
+          "recommended_action": {"type": ["string", "null"], "enum": ["reconnect", "edit_credentials", "retry_verification", null]},
           "has_error": {"type": "boolean"},
           "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
         }
@@ -1416,6 +2232,240 @@
           "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}
         }
       },
+      "ProjectPolicy": {
+        "type": "object", "additionalProperties": false,
+        "description": "Закрытая редакционная политика. Raw credentials и credential-shaped значения отклоняются и не возвращаются.",
+        "properties": {
+          "tone": {"type": "string", "maxLength": 65536},
+          "audience": {"type": "string", "maxLength": 65536},
+          "required_elements": {"type": "array", "items": {"type": "string", "maxLength": 65536}},
+          "forbidden_elements": {"type": "array", "items": {"type": "string", "maxLength": 65536}}
+        }
+      },
+      "ProjectImagePolicy": {
+        "type": "object", "additionalProperties": false,
+        "description": "Закрытая image policy без credentials и private provider metadata.",
+        "properties": {
+          "style": {"type": "string", "maxLength": 65536},
+          "palette": {"type": "array", "items": {"type": "string", "maxLength": 65536}},
+          "composition": {"type": "string", "maxLength": 65536},
+          "logo": {"type": "string", "maxLength": 65536},
+          "formats": {"type": "array", "items": {"type": "string", "maxLength": 65536}},
+          "forbidden_elements": {"type": "array", "items": {"type": "string", "maxLength": 65536}},
+          "image_required": {"type": "boolean"}
+        }
+      },
+      "ProjectPlatformPreference": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "enabled": {"type": "boolean"},
+          "text_mode": {"type": "string", "enum": ["inherit", "adapt", "verbatim"]},
+          "link_mode": {"type": "string", "enum": ["inherit", "inline", "comment", "omit"]},
+          "hashtag_mode": {"type": "string", "enum": ["inherit", "include", "omit"]},
+          "media_mode": {"type": "string", "enum": ["inherit", "required", "optional", "forbidden"]}
+        }
+      },
+      "ProjectPlatformPreferences": {
+        "type": "object", "description": "Карта только включённых network keys к закрытым preference objects; credential fields запрещены.",
+        "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]},
+        "additionalProperties": {"$ref": "#/components/schemas/ProjectPlatformPreference"}
+      },
+      "ProjectAccountGroup": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "color"],
+        "properties": {"id": {"type": "integer", "minimum": 1}, "name": {"type": "string", "maxLength": 120}, "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}}
+      },
+      "ProjectTransformationKey": {
+        "type": "string",
+        "description": "Lowercase transformation-specific metadata key без credential, attribution author/creator/photographer и private EXIF/GPS names.",
+        "allOf": [
+          {"pattern": "^[a-z][a-z0-9_.-]{0,63}$"},
+          {"not": {"pattern": "^(?:.*(?:a[._-]*c[._-]*c[._-]*e[._-]*s[._-]*s|a[._-]*c[._-]*c[._-]*e[._-]*s[._-]*s[._-]*t[._-]*o[._-]*k[._-]*e[._-]*n|a[._-]*p[._-]*i[._-]*k[._-]*e[._-]*y|a[._-]*u[._-]*t[._-]*h|a[._-]*u[._-]*t[._-]*h[._-]*o[._-]*r[._-]*i[._-]*z[._-]*a[._-]*t[._-]*i[._-]*o[._-]*n|b[._-]*o[._-]*t[._-]*t[._-]*o[._-]*k[._-]*e[._-]*n|c[._-]*l[._-]*i[._-]*e[._-]*n[._-]*t[._-]*s[._-]*e[._-]*c[._-]*r[._-]*e[._-]*t|c[._-]*r[._-]*e[._-]*d[._-]*e[._-]*n[._-]*t[._-]*i[._-]*a[._-]*l[._-]*s|c[._-]*r[._-]*e[._-]*d[._-]*e[._-]*n[._-]*t[._-]*i[._-]*a[._-]*l[._-]*s[._-]*c[._-]*i[._-]*p[._-]*h[._-]*e[._-]*r[._-]*t[._-]*e[._-]*x[._-]*t|p[._-]*a[._-]*s[._-]*s[._-]*w[._-]*o[._-]*r[._-]*d|p[._-]*r[._-]*i[._-]*v[._-]*a[._-]*t[._-]*e[._-]*k[._-]*e[._-]*y|p[._-]*r[._-]*o[._-]*v[._-]*i[._-]*d[._-]*e[._-]*r[._-]*t[._-]*o[._-]*k[._-]*e[._-]*n|r[._-]*e[._-]*f[._-]*r[._-]*e[._-]*s[._-]*h|r[._-]*e[._-]*f[._-]*r[._-]*e[._-]*s[._-]*h[._-]*t[._-]*o[._-]*k[._-]*e[._-]*n|s[._-]*e[._-]*c[._-]*r[._-]*e[._-]*t|s[._-]*e[._-]*c[._-]*r[._-]*e[._-]*t[._-]*k[._-]*e[._-]*y|s[._-]*i[._-]*g[._-]*n[._-]*i[._-]*n[._-]*g[._-]*k[._-]*e[._-]*y|e[._-]*n[._-]*c[._-]*r[._-]*y[._-]*p[._-]*t[._-]*i[._-]*o[._-]*n[._-]*k[._-]*e[._-]*y|s[._-]*e[._-]*c[._-]*r[._-]*e[._-]*t[._-]*a[._-]*c[._-]*c[._-]*e[._-]*s[._-]*s[._-]*k[._-]*e[._-]*y|s[._-]*e[._-]*r[._-]*v[._-]*i[._-]*c[._-]*e[._-]*a[._-]*c[._-]*c[._-]*o[._-]*u[._-]*n[._-]*t[._-]*k[._-]*e[._-]*y|o[._-]*a[._-]*u[._-]*t[._-]*h[._-]*s[._-]*e[._-]*c[._-]*r[._-]*e[._-]*t[._-]*k[._-]*e[._-]*y|o[._-]*p[._-]*e[._-]*n[._-]*a[._-]*i[._-]*a[._-]*p[._-]*i[._-]*k[._-]*e[._-]*y|t[._-]*o[._-]*k[._-]*e[._-]*n|t[._-]*o[._-]*k[._-]*e[._-]*n[._-]*d[._-]*i[._-]*g[._-]*e[._-]*s[._-]*t|t[._-]*o[._-]*k[._-]*e[._-]*n[._-]*h[._-]*a[._-]*s[._-]*h|a[._-]*u[._-]*t[._-]*h[._-]*o[._-]*r|c[._-]*r[._-]*e[._-]*a[._-]*t[._-]*o[._-]*r|p[._-]*h[._-]*o[._-]*t[._-]*o[._-]*g[._-]*r[._-]*a[._-]*p[._-]*h[._-]*e[._-]*r)|.*(?:exif|gps|latitude|longitude).*)$"}}
+        ]
+      },
+      "ProjectTransformationValue": {
+        "description": "Bounded recursive JSON metadata value; runtime additionally rejects high-confidence credential values.",
+        "oneOf": [
+          {"type": "string", "maxLength": 4096},
+          {"type": "number"},
+          {"type": "boolean"},
+          {"type": "null"},
+          {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/ProjectTransformationValue"}},
+          {"type": "object", "description": "Bounded nested transformation metadata object.", "maxProperties": 50, "propertyNames": {"$ref": "#/components/schemas/ProjectTransformationKey"}, "additionalProperties": {"$ref": "#/components/schemas/ProjectTransformationValue"}}
+        ]
+      },
+      "ProjectTransformationDescriptor": {
+        "type": "object",
+        "description": "Extensible transformation descriptor with bounded safe dynamic fields.",
+        "minProperties": 1,
+        "maxProperties": 50,
+        "propertyNames": {"$ref": "#/components/schemas/ProjectTransformationKey"},
+        "additionalProperties": {"$ref": "#/components/schemas/ProjectTransformationValue"}
+      },
+      "ProjectProvenance": {
+        "type": "object", "additionalProperties": false,
+        "description": "Без provider credentials, author и private EXIF/GPS; source_hash — content digest, не credential.",
+        "required": ["source_kind", "source_hash", "policy_version", "transformations", "created_at"],
+        "properties": {
+          "source_kind": {"type": "string", "enum": ["uploaded", "generated", "derived"]},
+          "source_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$", "readOnly": true},
+          "policy_version": {"type": "integer", "minimum": 1},
+          "transformations": {"type": "array", "description": "Упорядоченные safe transformation descriptors; credential и private EXIF/GPS keys/values запрещены рекурсивно.", "items": {"$ref": "#/components/schemas/ProjectTransformationDescriptor"}},
+          "created_at": {"type": ["string", "null"], "format": "date-time", "readOnly": true}
+        }
+      },
+      "ProjectProvenanceRequest": {
+        "type": "object", "additionalProperties": false,
+        "description": "Immutable EXIF-free provenance input без author или provider credentials.",
+        "required": ["source_kind", "source_hash", "policy_version", "transformations"],
+        "properties": {
+          "source_kind": {"type": "string", "enum": ["uploaded", "generated", "derived"]},
+          "source_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "policy_version": {"type": "integer", "minimum": 1},
+          "transformations": {"type": "array", "description": "Упорядоченные safe transformation descriptors; credential и private EXIF/GPS keys/values запрещены рекурсивно.", "items": {"$ref": "#/components/schemas/ProjectTransformationDescriptor"}}
+        }
+      },
+      "ProjectAsset": {
+        "type": "object", "additionalProperties": false,
+        "description": "Приватная tenant-owned media relation без storage path, provider credentials и private EXIF.",
+        "required": ["media_id", "role", "position", "provenance", "created_at"],
+        "properties": {
+          "media_id": {"type": "integer", "minimum": 1},
+          "role": {"type": "string", "enum": ["logo", "reference", "palette"]},
+          "position": {"type": "integer", "minimum": 0},
+          "provenance": {"anyOf": [{"type": "null"}, {"$ref": "#/components/schemas/ProjectProvenance"}]},
+          "created_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "Project": {
+        "type": "object", "additionalProperties": false,
+        "description": "Без internal ID, user_id, storage paths и credentials. Политики server-side являются source of truth.",
+        "required": ["public_id", "slug", "name", "timezone", "language", "account_group", "editorial_policy", "image_policy", "platform_preferences", "assets", "version", "created_at", "updated_at"],
+        "properties": {
+          "public_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+          "slug": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 190, "description": "Legacy credential-shaped stored names are returned as [redacted]."},
+          "timezone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Существующий IANA timezone identifier."},
+          "language": {"type": "string", "minLength": 1, "maxLength": 35, "description": "Well-formed BCP-47 language tag."},
+          "account_group": {"anyOf": [{"type": "null"}, {"$ref": "#/components/schemas/ProjectAccountGroup"}]},
+          "editorial_policy": {"$ref": "#/components/schemas/ProjectPolicy"},
+          "image_policy": {"$ref": "#/components/schemas/ProjectImagePolicy"},
+          "platform_preferences": {"$ref": "#/components/schemas/ProjectPlatformPreferences"},
+          "assets": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectAsset"}},
+          "version": {"type": "integer", "minimum": 1},
+          "created_at": {"type": ["string", "null"], "format": "date-time"},
+          "updated_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "ProjectCreateRequest": {
+        "type": "object", "additionalProperties": false, "required": ["slug", "name", "timezone", "language"],
+        "properties": {
+          "slug": {"type": "string", "minLength": 1, "maxLength": 190, "description": "Нормализуется в lowercase ASCII [a-z0-9-] длиной до 120."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 190, "description": "Values with a high-confidence credential shape are rejected."},
+          "timezone": {"type": "string", "minLength": 1, "maxLength": 64},
+          "language": {"type": "string", "minLength": 1, "maxLength": 35},
+          "account_group_id": {"type": ["integer", "null"], "minimum": 1, "default": null},
+          "editorial_policy": {"$ref": "#/components/schemas/ProjectPolicy"},
+          "image_policy": {"$ref": "#/components/schemas/ProjectImagePolicy"},
+          "platform_preferences": {"$ref": "#/components/schemas/ProjectPlatformPreferences"}
+        }
+      },
+      "ProjectUpdateRequest": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "slug": {"type": "string", "minLength": 1, "maxLength": 190},
+          "name": {"type": "string", "minLength": 1, "maxLength": 190, "description": "Values with a high-confidence credential shape are rejected."},
+          "timezone": {"type": "string", "minLength": 1, "maxLength": 64},
+          "language": {"type": "string", "minLength": 1, "maxLength": 35},
+          "account_group_id": {"type": ["integer", "null"], "minimum": 1},
+          "editorial_policy": {"$ref": "#/components/schemas/ProjectPolicy"},
+          "image_policy": {"$ref": "#/components/schemas/ProjectImagePolicy"},
+          "platform_preferences": {"$ref": "#/components/schemas/ProjectPlatformPreferences"}
+        }
+      },
+      "ProjectAssetAttachRequest": {
+        "type": "object", "additionalProperties": false, "required": ["media_id", "role", "provenance"],
+        "properties": {"media_id": {"type": "integer", "minimum": 1}, "role": {"type": "string", "enum": ["logo", "reference", "palette"]}, "provenance": {"$ref": "#/components/schemas/ProjectProvenanceRequest"}}
+      },
+      "ProjectResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/Project"}}},
+      "ProjectListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/Project"}}, "meta": {"type": "object", "additionalProperties": false, "required": ["next_cursor", "has_more", "limit"], "properties": {"next_cursor": {"type": ["string", "null"]}, "has_more": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}}}
+      },
+      "PluginDraftRequest": {
+        "type": "object", "additionalProperties": false, "required": ["project_id"],
+        "properties": {
+          "project_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+          "title": {"type": "string", "maxLength": 190}, "content": {"type": "string", "maxLength": 100000},
+          "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}]},
+          "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "group_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+          "content_overrides": {"type": "object", "description": "Карта network key к точному варианту текста.", "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}, "additionalProperties": {"type": "string", "maxLength": 100000}},
+          "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
+          "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
+        }
+      },
+      "PluginPreflightRequest": {
+        "type": "object", "additionalProperties": false, "required": ["action"],
+        "properties": {"action": {"type": "string", "enum": ["publish", "schedule"]}, "scheduled_at": {"type": "string", "format": "date-time", "maxLength": 64, "description": "Обязательно для schedule; Z или явный UTC offset."}},
+        "oneOf": [
+          {"properties": {"action": {"const": "publish"}}, "not": {"properties": {"scheduled_at": true}, "required": ["scheduled_at"]}},
+          {"properties": {"action": {"const": "schedule"}}, "required": ["scheduled_at"]}
+        ]
+      },
+      "PluginPublishRequest": {
+        "type": "object", "additionalProperties": false, "required": ["approval_token"],
+        "properties": {"approval_token": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^vsmm_apr_[A-Za-z0-9_-]{43}$", "writeOnly": true}}
+      },
+      "PluginScheduleRequest": {
+        "type": "object", "additionalProperties": false, "required": ["scheduled_at", "approval_token"],
+        "properties": {"scheduled_at": {"type": "string", "format": "date-time", "maxLength": 64}, "approval_token": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^vsmm_apr_[A-Za-z0-9_-]{43}$", "writeOnly": true}}
+      },
+      "ApprovalToken": {
+        "type": "object", "additionalProperties": false,
+        "description": "Одноразовый opaque token возвращается только успешным preflight; digest и snapshot hash никогда не раскрываются.",
+        "required": ["token", "expires_at"],
+        "properties": {"token": {"type": "string", "pattern": "^vsmm_apr_[A-Za-z0-9_-]{43}$", "readOnly": true}, "expires_at": {"type": "string", "format": "date-time", "readOnly": true}}
+      },
+      "PublicationPreflightMedia": {
+        "type": "object", "additionalProperties": false, "required": ["media_id", "sha256"],
+        "properties": {"media_id": {"type": "integer", "minimum": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+      },
+      "PublicationPreflightDestination": {
+        "type": "object", "additionalProperties": false, "required": ["account_id", "network", "title", "username", "status"],
+        "properties": {"account_id": {"type": "integer", "minimum": 1}, "network": {"type": "string", "maxLength": 32}, "title": {"type": "string", "maxLength": 190}, "username": {"type": ["string", "null"], "maxLength": 190}, "status": {"type": "string", "maxLength": 20}}
+      },
+      "PublicationDeliveryOptions": {
+        "type": "object", "additionalProperties": false,
+        "description": "Exact delivery-affecting options included in the approval hash; publishable plugin approvals require disabled signature and tracking rewrites.",
+        "required": ["append_signature", "tracking"],
+        "properties": {
+          "append_signature": {"type": "boolean"},
+          "tracking": {"$ref": "#/components/schemas/TrackingSettings"}
+        }
+      },
+      "PublicationPreflight": {
+        "type": "object", "additionalProperties": false,
+        "description": "Sanitized immutable approval snapshot без provider credentials, storage paths и internal approval hashes.",
+        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
+        "properties": {
+          "post_id": {"type": "integer", "minimum": 1},
+          "project_id": {"type": "string", "format": "uuid"},
+          "project_version": {"type": "integer", "minimum": 1}, "post_version": {"type": "integer", "minimum": 1},
+          "action": {"type": "string", "enum": ["publish", "schedule"]},
+          "scheduled_at": {"type": ["string", "null"], "format": "date-time"},
+          "content": {"type": "string", "maxLength": 100000},
+          "link": {"anyOf": [{"type": "null"}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}]},
+          "first_comment": {"type": "string", "maxLength": 10000},
+          "options": {"$ref": "#/components/schemas/PublicationDeliveryOptions"},
+          "content_overrides": {"type": "object", "description": "Snapshot карты network key к тексту.", "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}, "additionalProperties": {"type": "string", "maxLength": 100000}},
+          "media": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/PublicationPreflightMedia"}},
+          "destinations": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/PublicationPreflightDestination"}},
+          "constraints": {"$ref": "#/components/schemas/PostConstraintReport"},
+          "approval": {"anyOf": [{"type": "null"}, {"$ref": "#/components/schemas/ApprovalToken"}]}
+        }
+      },
+      "PublicationPreflightResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PublicationPreflight"}}},
       "TrackingLinkCreateRequest": {
         "type": "object", "additionalProperties": false, "required": ["destination_url"],
         "properties": {"destination_url": {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 2048, "description": "Публичный HTTP(S) destination без credentials и service-owned tracking host."}}
@@ -1497,12 +2547,14 @@
       "TrackingAnalyticsGeoResponse": {"type": "object", "additionalProperties": false, "required": ["data", "meta"], "properties": {"data": {"$ref": "#/components/schemas/TrackingAnalyticsGeo"}, "meta": {"$ref": "#/components/schemas/TrackingAnalyticsResourceMeta"}}},
       "TrackingSettings": {
         "type": "object", "additionalProperties": false, "required": ["shorten_links", "add_source"],
-        "properties": {"shorten_links": {"type": "boolean", "default": false, "description": "Создавать per-target immutable short links только при формировании delivery snapshot."}, "add_source": {"type": "boolean", "default": false, "description": "Добавлять network source перед сокращением; не переписывает сохранённый author content."}}
+        "properties": {"shorten_links": {"type": "boolean", "default": false, "description": "REST omission остаётся false для обратной совместимости; новые first-party browser/MCP drafts включают per-target immutable short links по умолчанию."}, "add_source": {"type": "boolean", "default": false, "description": "REST omission остаётся false; новые first-party browser/MCP drafts включают network source по умолчанию. Не переписывает сохранённый author content."}}
       },
       "PostTrackingRequestOptions": {"type": "object", "additionalProperties": false, "required": ["tracking"], "properties": {"tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
+      "PostFormat": {"type": "string", "enum": ["post", "story"], "description": "Формат публикации. Для story после завершения черновика выберите сообщества ВКонтакте через VK ID, бизнес-аккаунты Instagram, страницы Facebook или группы Одноклассников и прикрепите ровно один медиафайл. Для ВКонтакте подходят фото и MP4, для Instagram — JPEG до 8 МБ или MP4/MOV длительностью 3–60 секунд, для Facebook — JPEG до 10 МБ или вертикальное MP4 9:16 длительностью 3–60 секунд, для Моментов ОК — JPEG или MP4. Текст, ссылки, подписи, текстовые варианты и первый комментарий для истории не передаются."},
       "PostCreateRequest": {
         "type": "object", "additionalProperties": false,
         "properties": {
+          "format": {"$ref": "#/components/schemas/PostFormat", "default": "post"},
           "title": {"type": "string", "maxLength": 190}, "content": {"type": "string", "maxLength": 100000},
           "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}], "description": "Только HTTP(S); null или пустая строка очищают ссылку."},
           "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
@@ -1516,6 +2568,7 @@
       "PostUpdateRequest": {
         "type": "object", "additionalProperties": false, "minProperties": 1,
         "properties": {
+          "format": {"$ref": "#/components/schemas/PostFormat", "description": "Отсутствие поля сохраняет формат черновика."},
           "title": {"type": "string", "maxLength": 190}, "content": {"type": "string", "maxLength": 100000},
           "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}], "description": "Только HTTP(S); null или пустая строка очищают ссылку."},
           "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
@@ -1529,6 +2582,7 @@
       "PostConstraintRequest": {
         "type": "object", "additionalProperties": false,
         "properties": {
+          "format": {"$ref": "#/components/schemas/PostFormat", "default": "post"},
           "content": {"type": "string", "maxLength": 100000, "default": ""},
           "link": {"anyOf": [{"type": "null"}, {"const": ""}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "maxLength": 500}]},
           "account_ids": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}, "default": []},
@@ -1653,9 +2707,10 @@
       "PublicationJob": {
         "type": "object", "additionalProperties": false,
         "description": "Публичное представление намеренно не содержит lease owner/token, request ID и сырые provider payloads.",
-        "required": ["id", "post_id", "type", "status", "attempts", "max_attempts", "error_code", "targets", "created_at", "started_at", "updated_at", "finished_at"],
+        "required": ["id", "post_id", "format", "type", "status", "attempts", "max_attempts", "error_code", "targets", "created_at", "started_at", "updated_at", "finished_at"],
         "properties": {
           "id": {"type": "string", "format": "uuid"}, "post_id": {"type": "integer", "minimum": 1},
+          "format": {"$ref": "#/components/schemas/PostFormat"},
           "type": {"type": "string", "enum": ["publish", "retry", "delete_everywhere"]},
           "status": {"type": "string", "enum": ["queued", "running", "succeeded", "partially_succeeded", "failed", "cancelled"]},
           "attempts": {"type": "integer", "minimum": 0}, "max_attempts": {"type": "integer", "minimum": 1},
@@ -1693,6 +2748,31 @@
         "type": "object", "additionalProperties": false,
         "required": ["id", "account", "status", "external_url", "error", "attempts"],
         "properties": {
+        "recovery": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "account_id"
+              ],
+              "properties": {
+                "code": {
+                  "const": "connection_paused"
+                },
+                "account_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Копия была пропущена из-за подключения. Перед восстановлением проверьте состояние аккаунта."
+        },
           "id": {"type": "integer", "minimum": 1},
           "account": {"type": "object", "additionalProperties": false, "required": ["id", "network", "title", "username", "avatar"], "properties": {"id": {"type": "integer", "minimum": 1}, "network": {"type": "string"}, "title": {"type": "string"}, "username": {"type": ["string", "null"]}, "avatar": {"type": ["string", "null"]}}},
           "status": {"type": "string", "enum": ["pending", "publishing", "published", "failed", "skipped"]},
@@ -1702,9 +2782,10 @@
       },
       "Post": {
         "type": "object", "additionalProperties": false,
-        "required": ["id", "title", "content", "link", "status", "version", "scheduled_at", "published_at", "options", "account_ids", "targets", "media", "created_at", "updated_at"],
+        "required": ["id", "format", "title", "content", "link", "status", "version", "scheduled_at", "published_at", "options", "account_ids", "targets", "media", "created_at", "updated_at"],
         "properties": {
           "id": {"type": "integer", "minimum": 1}, "title": {"type": ["string", "null"], "maxLength": 190},
+          "format": {"$ref": "#/components/schemas/PostFormat"},
           "content": {"type": "string"}, "link": {"type": ["string", "null"], "format": "uri"},
           "status": {"type": "string", "enum": ["draft", "scheduled", "publishing", "published", "partial", "failed"]},
           "version": {"type": "integer", "minimum": 1}, "scheduled_at": {"type": ["string", "null"], "format": "date-time"},

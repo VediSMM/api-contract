@@ -1,19 +1,16 @@
 # VediSMM API Contract
 
-This repository publishes a versioned snapshot of the public VediSMM API v1
-contract. It is not the source of truth: contract changes originate in the main
-VediSMM project, whose canonical `docs/openapi.json` is copied here without byte
-changes except for the repository release version in `openapi.info.version` and
-the approved public-contract corrections: the `TrackingSettings` schema name
-and `readOnly` resource destination metadata. Do not edit
-`openapi/openapi.json` directly.
+[Русская версия](README.ru.md)
 
-The current snapshot is version 1.1.0. It adds five tracking-link lifecycle
-operations and six privacy-safe analytics operations, including explicit
-`tracking:read`/`tracking:write` scopes, idempotent creation, ETag/If-Match
-concurrency, cursor pagination, and GeoJSON minimized to safe aggregate data.
-Tracking remains disabled by default in post settings. All 11 operations
-document the dark-rollout `503 feature_disabled` response.
+VediSMM publishes a versioned snapshot of the public API v1. The canonical
+docs/openapi.json comes from the website repository. The public snapshot
+preserves those bytes, and the checksum identifies that exact version.
+
+Version 1.5.0 includes calendar readiness, CSV preview and commit, recovery of
+confirmed missed copies, and the current project, story and tracking contracts.
+Use the calendar before a scheduled deadline and advance a CSV plan only after
+a successful preview. Recover only a destination the platform recorded as
+skipped.
 
 The snapshot version is recorded in `VERSION`. `openapi.sha256` contains the
 SHA-256 digest of the exact versioned `openapi/openapi.json` bytes. Verify the

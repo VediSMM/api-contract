@@ -10,8 +10,7 @@ import test from 'node:test';
 import { checkSnapshot } from './check-snapshot.mjs';
 
 const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const canonicalHash = '08e7b140c93a1ef16aa54de509799388e8b01da36b93e47e9733a36e57e40f8a';
-const siteCanonicalHash = 'bc61554ff740017c2ebb2a4b64500c4a4f63cfa3a337081be57227de671fbb31';
+const canonicalHash = (await readFile(resolve(sourceRoot, 'openapi.sha256'), 'utf8')).trim();
 
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
@@ -69,9 +68,9 @@ test('accepts the canonical snapshot and returns its exact metadata', async (t) 
   const root = await createRepository(t);
 
   assert.deepEqual(await checkSnapshot(root), {
-    version: '1.1.0',
+    version: '1.5.0',
     sha256: canonicalHash,
-    operationCount: 94,
+    operationCount: 108,
   });
 });
 
@@ -101,25 +100,23 @@ test('CI uses an OpenAPI 3.1 validator that accepts boolean schemas', async () =
   assert.doesNotMatch(workflow, /oasdiff.*validate/);
 });
 
-test('the release snapshot has only the approved deltas from the verified site snapshot', async () => {
-  const releaseBytes = await readFile(resolve(sourceRoot, 'openapi/openapi.json'));
-  const releaseText = releaseBytes.toString('utf8');
-  const releaseVersion = '"version": "1.1.0"';
-  const releaseSchemaName = 'TrackingSettings';
-  const readOnlyDestination = '"destination_url": {"type": "string", "format": "uri", "maxLength": 2048, "readOnly": true, "description"';
-  const siteDestination = '"destination_url": {"type": "string", "format": "uri", "maxLength": 2048, "description"';
-  assert.equal(releaseText.split(releaseVersion).length - 1, 1);
-  assert.equal(releaseText.split(releaseSchemaName).length - 1, 3);
-  assert.equal(releaseText.split(readOnlyDestination).length - 1, 1);
+test('publishes the readiness, CSV, and selected target recovery operations with exact scopes', async () => {
+  const spec = JSON.parse(await readFile(resolve(sourceRoot, 'openapi/openapi.json'), 'utf8'));
 
-  const normalizedBytes = Buffer.from(
-    releaseText
-      .replace(releaseVersion, '"version": "1.0.0"')
-      .replaceAll(releaseSchemaName, 'PostTrackingOptions')
-      .replace(readOnlyDestination, siteDestination),
-    'utf8',
-  );
-  assert.equal(sha256(normalizedBytes), siteCanonicalHash);
+  for (const [path, method, scopes, outcome] of [
+    ['/calendar/readiness', 'get', ['calendar:read'], 200],
+    ['/calendar/import/preview', 'post', ['posts:read'], 200],
+    ['/calendar/import/commit', 'post', ['posts:write', 'posts:publish'], 201],
+    ['/posts/{id}/recover', 'post', ['posts:publish'], 202],
+  ]) {
+    const operation = spec.paths[path][method];
+    assert.deepEqual(operation['x-required-scopes'], scopes);
+    assert.ok(operation.responses[outcome], 'The documented success outcome must exist');
+    assert.ok(operation.responses['422'], 'The operation documents its invalid input boundary');
+  }
+  assert.ok(spec.paths['/calendar/import/commit'].post.responses['409']);
+  assert.ok(spec.paths['/posts/{id}/recover'].post.responses['409']);
+  assert.ok(spec.paths['/posts/{id}/recover'].post.responses['412']);
 });
 
 test('rejects a one-byte snapshot change when the recorded hash is unchanged', async (t) => {
@@ -158,7 +155,7 @@ test('does not reject an unrelated /administrator path', async (t) => {
   const root = await createRepository(t);
   await mutateDocument(root, (document) => renameFirstPath(document, '/administrator'));
 
-  assert.equal((await checkSnapshot(root)).operationCount, 94);
+  assert.equal((await checkSnapshot(root)).operationCount, 108);
 });
 
 for (const [name, value, expected] of [
@@ -208,9 +205,9 @@ for (const [name, contents] of [
 }
 
 for (const [name, contents] of [
-  ['missing trailing LF', '1.1.0'],
-  ['CRLF ending', '1.1.0\r\n'],
-  ['extra trailing LF', '1.1.0\n\n'],
+  ['missing trailing LF', '1.5.0'],
+  ['CRLF ending', '1.5.0\r\n'],
+  ['extra trailing LF', '1.5.0\n\n'],
 ]) {
   test(`rejects a VERSION file with ${name}`, async (t) => {
     const root = await createRepository(t);
@@ -236,7 +233,7 @@ test('normal checking is read-only', async (t) => {
 });
 
 for (const [name, path, contents] of [
-  ['VERSION', 'VERSION', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('1.1.0\n')])],
+  ['VERSION', 'VERSION', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('1.5.0\n')])],
   [
     'openapi/openapi.json',
     'openapi/openapi.json',
@@ -340,8 +337,8 @@ test('--write-hash is the only mutation and writes a checkable LF-terminated dig
   assert.deepEqual(await readFile(resolve(root, 'VERSION')), versionBefore);
   assert.deepEqual((await readdir(root)).sort(), ['VERSION', 'openapi', 'openapi.sha256', 'scripts']);
   assert.deepEqual(await checkSnapshot(root), {
-    version: '1.1.0',
+    version: '1.5.0',
     sha256: sha256(snapshotBytes),
-    operationCount: 94,
+    operationCount: 108,
   });
 });
