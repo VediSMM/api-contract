@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0] - 2026-12-06
+
+- Add original first-comment files for VK wall publications to draft and constraint requests.
+- Include comment file IDs and SHA-256 in the publication approval snapshot.
+- Advertise first-comment file support in network capabilities.
+
 ## [1.5.0] - 2026-12-03
 
 - Sync the public contract with the canonical website OpenAPI.
