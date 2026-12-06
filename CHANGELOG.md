@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0] - 2026-12-06
+
+- Add first-comment photos for VK wall publications to draft and constraint requests.
+- Include comment image IDs and their media-library SHA-256 in the publication approval snapshot.
+- Advertise first-comment photo support in network capabilities.
+
 ## [1.5.0] - 2026-12-03
 
 - Sync the public contract with the canonical website OpenAPI.
