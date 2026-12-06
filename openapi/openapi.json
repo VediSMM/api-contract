@@ -1198,7 +1198,7 @@
       "parameters": [{"$ref": "#/components/parameters/ResourceId"}],
       "post": {
         "tags": ["Plugin publications"], "operationId": "preflightPluginPublication", "summary": "Получить immutable preflight и одноразовое подтверждение",
-        "description": "Approval возвращается только для publishable snapshot, связан с точными project/post versions, content, нормализованной link, first_comment, файлами комментария и их SHA-256, всеми delivery options, overrides, media hashes, destinations, action и scheduled time и живёт 10 минут. Динамическая per-target tracking rewrite не может быть подтверждена точными байтами, поэтому включённый tracking блокирует approval.",
+        "description": "Approval возвращается только для publishable snapshot, связан с точными project/post versions, content, нормализованной link, first_comment, изображениями комментария и их SHA-256 в медиатеке, всеми delivery options, overrides, media hashes, destinations, action и scheduled time и живёт 10 минут. Динамическая per-target tracking rewrite не может быть подтверждена точными байтами, поэтому включённый tracking блокирует approval.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginPreflightRequest"}}}},
         "responses": {"200": {"description":"Inspectable snapshot; approval равен null при блокирующих ограничениях.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationPreflightResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
@@ -2067,7 +2067,7 @@
       },
       "NetworkCapabilities": {
         "type": "object", "additionalProperties": false, "required": ["publish", "delete", "first_comment", "refresh", "first_comment_files"],
-        "properties": {"publish": {"type": "boolean"}, "delete": {"type": "boolean"}, "first_comment": {"type": "boolean"}, "refresh": {"type": "boolean"}, "first_comment_files": {"type": "boolean", "description": "Площадка поддерживает файлы в первом комментарии к публикациям. Доступ зависит от прав подключения."}}
+        "properties": {"publish": {"type": "boolean"}, "delete": {"type": "boolean"}, "first_comment": {"type": "boolean"}, "refresh": {"type": "boolean"}, "first_comment_files": {"type": "boolean", "description": "Площадка поддерживает фотографии в первом комментарии к публикациям. Доступ зависит от прав подключения."}}
       },
       "Network": {
         "type": "object", "additionalProperties": false,
@@ -2459,7 +2459,7 @@
           "link": {"anyOf": [{"type": "null"}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}]},
           "first_comment": {"type": "string", "maxLength": 10000},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
-          "first_comment_media": {"type": "array", "maxItems": 10, "items": {"$ref": "#/components/schemas/PublicationPreflightMedia"}, "description": "ID и SHA-256 оригиналов, связанных с подтверждением публикации."},
+          "first_comment_media": {"type": "array", "maxItems": 10, "items": {"$ref": "#/components/schemas/PublicationPreflightMedia"}, "description": "ID и SHA-256 изображений в медиатеке ВедиSMM, связанных с подтверждением публикации. ВКонтакте может обработать изображения при загрузке."},
           "options": {"$ref": "#/components/schemas/PublicationDeliveryOptions"},
           "content_overrides": {"type": "object", "description": "Snapshot карты network key к тексту.", "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}, "additionalProperties": {"type": "string", "maxLength": 100000}},
           "media": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/PublicationPreflightMedia"}},
@@ -2557,7 +2557,7 @@
       "FirstCommentMediaIds": {
         "type": "array", "maxItems": 10, "uniqueItems": true,
         "items": {"type": "integer", "minimum": 1},
-        "description": "ID загруженных готовых JPEG/PNG пользователя. ВКонтакте прикрепляет оригиналы как файлы первого комментария к записи на стене. При публикации нужна хотя бы одна цель ВКонтакте. Другие площадки получают только текст комментария, если поддерживают его. С файлами можно отправить комментарий без текста или с подписью до 4096 символов. В PATCH отсутствие поля сохраняет список, пустой массив очищает его."
+        "description": "ID готовых JPEG/PNG пользователя. Изображения отправляются как обычные фотографии в первый комментарий к записи ВКонтакте. Для отправки нужна хотя бы одна цель ВКонтакте с доступом к загрузке фото через VK ID или подтверждённой возможностью нативной загрузки. ВКонтакте может обработать изображения при загрузке. Другие цели получают текст комментария, если поддерживают его. Текст необязателен, подпись с фото ограничена 4096 символами. В PATCH отсутствие поля сохраняет список, пустой массив очищает его."
       },
       "PostCreateRequest": {
         "type": "object", "additionalProperties": false,
