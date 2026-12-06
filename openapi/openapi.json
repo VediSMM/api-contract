@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.7.0",
-    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Административные операции в этот контракт не входят.",
+    "version": "1.8.0",
+    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
       "name": "VediSMM API Terms of Service",
@@ -17,6 +17,7 @@
   "tags": [
     {"name": "System", "description": "Состояние и машинный контракт API."},
     {"name": "Auth", "description": "Opaque access/refresh sessions и восстановление доступа."},
+    {"name": "Agency", "description": "Клиенты, приглашения и отзыв подтверждённого доступа."},
     {"name": "Profile", "description": "Профиль и пароль текущего пользователя."},
     {"name": "Sessions", "description": "Активные API-сессии пользователя."},
     {"name": "Personal tokens", "description": "Scoped-токены для серверной автоматизации."},
@@ -499,6 +500,191 @@
         "responses": {
           "200": {"description":"Checked-in OpenAPI документ.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"type":"object","description":"OpenAPI 3.1 document with specification-defined extension fields.","additionalProperties":true}}}},
           "500": {"$ref": "#/components/responses/InternalError"}
+        }
+      }
+    },
+    "/agency/clients": {
+      "get": {
+        "tags": [
+          "Agency"
+        ],
+        "operationId": "listAgencyClients",
+        "summary": "Список приглашений и связей агентства",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "agency:read"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Поиск по имени клиента и e-mail.",
+            "schema": {
+              "type": "string",
+              "maxLength": 190
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница клиентов и приглашений.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyClientListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Agency"
+        ],
+        "operationId": "inviteAgencyClient",
+        "summary": "Отправить приглашение клиенту",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "agency:write"
+        ],
+        "description": "Новая связь становится доступной только после подтверждения клиентом. delivered означает приём письма почтовым транспортом. Для повторной отправки действует лимит. Не повторяйте POST автоматически.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Состояние приглашения и результат отправки.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyInvitationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/agency/clients/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Agency"
+        ],
+        "operationId": "revokeAgencyClient",
+        "summary": "Отозвать приглашение или доступ агентства",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "agency:write"
+        ],
+        "description": "id — идентификатор связи или приглашения из списка, а не идентификатор пользователя.",
+        "responses": {
+          "204": {
+            "description": "Связь или приглашение отозваны.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
         }
       }
     },
@@ -1929,9 +2115,236 @@
         "type": "object", "additionalProperties": false, "required": ["data"],
         "properties": {"data": {"type": "object", "additionalProperties": false, "required": ["message"], "properties": {"message": {"type": "string"}}}}
       },
+      "AgencyClient": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "agency_id",
+          "agency_name",
+          "client_id",
+          "client_name",
+          "email",
+          "status",
+          "created_at",
+          "expires_at",
+          "decided_at",
+          "usable"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "agency_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "agency_name": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "client_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "declined",
+              "revoked",
+              "expired"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "usable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AgencyClientPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "per_page",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgencyClient"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AgencyClientListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgencyClientPage"
+          }
+        }
+      },
+      "AgencyInvitationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190
+          }
+        }
+      },
+      "AgencyInvitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "agency_id",
+          "agency_name",
+          "client_id",
+          "client_name",
+          "email",
+          "status",
+          "created_at",
+          "expires_at",
+          "decided_at",
+          "usable",
+          "delivered"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "agency_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "agency_name": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "client_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "declined",
+              "revoked",
+              "expired"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "usable": {
+            "type": "boolean"
+          },
+          "delivered": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AgencyInvitationResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgencyInvitation"
+          }
+        }
+      },
       "RegisterRequest": {
         "type": "object", "additionalProperties": false, "required": ["name", "email", "password", "accepted_terms"],
-        "properties": {"name": {"type": "string", "minLength": 2, "maxLength": 120}, "email": {"type": "string", "format": "email", "maxLength": 190}, "password": {"type": "string", "minLength": 12, "maxLength": 100, "writeOnly": true}, "accepted_terms": {"const": true}}
+        "properties": {"name": {"type": "string", "minLength": 2, "maxLength": 120}, "email": {"type": "string", "format": "email", "maxLength": 190}, "password": {"type": "string", "minLength": 12, "maxLength": 100, "writeOnly": true}, "accepted_terms": {"const": true}, "account_type": {"type": "string", "enum": ["standard", "agency"], "default": "standard"}}
       },
       "LoginRequest": {
         "type": "object", "additionalProperties": false, "required": ["email", "password"],
@@ -1959,8 +2372,8 @@
       },
       "TokenPairResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/TokenPair"}}},
       "User": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name", "email", "avatar", "timezone", "status", "email_verified_at", "created_at"],
-        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "email": {"type": "string", "format": "email"}, "avatar": {"type": ["string", "null"]}, "timezone": {"type": "string"}, "status": {"enum": ["active", "pending", "blocked"]}, "email_verified_at": {"type": ["string", "null"], "format": "date-time"}, "created_at": {"type": ["string", "null"], "format": "date-time"}}
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "email", "avatar", "timezone", "status", "account_type", "email_verified_at", "created_at"],
+        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "email": {"type": "string", "format": "email"}, "avatar": {"type": ["string", "null"]}, "timezone": {"type": "string"}, "status": {"enum": ["active", "pending", "blocked"]}, "account_type": {"type": "string", "enum": ["standard", "agency"]}, "email_verified_at": {"type": ["string", "null"], "format": "date-time"}, "created_at": {"type": ["string", "null"], "format": "date-time"}}
       },
       "UserResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/User"}}},
       "ProfileUpdateRequest": {
@@ -2013,7 +2426,7 @@
       },
       "SessionResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/ApiSession"}}},
       "SessionListResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/ApiSession"}}}},
-      "Scope": {"type": "string", "enum": ["profile:read", "profile:write", "networks:read", "accounts:read", "accounts:write", "groups:read", "groups:write", "media:read", "media:write", "posts:read", "posts:write", "posts:publish", "calendar:read", "analytics:read", "jobs:read", "webhooks:read", "webhooks:write", "tracking:read", "tracking:write", "projects:read", "projects:write"]},
+      "Scope": {"type": "string", "enum": ["profile:read", "profile:write", "networks:read", "accounts:read", "accounts:write", "groups:read", "groups:write", "media:read", "media:write", "posts:read", "posts:write", "posts:publish", "calendar:read", "analytics:read", "jobs:read", "webhooks:read", "webhooks:write", "tracking:read", "tracking:write", "projects:read", "projects:write", "agency:read", "agency:write"]},
       "PersonalToken": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "prefix", "scopes", "status", "created_at", "last_used_at", "last_ip", "expires_at", "rotated_at", "revoked_at"],
         "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}}

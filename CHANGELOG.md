@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.8.0] - 2026-12-07
+
+- Added agency client management operations with account-specific scopes.
+- Exposed the account type in registration and profile data.
+
 ## [1.7.0] - 2026-12-06
 
 - Choose photos or document attachments for the first VK wall-post comment.
