@@ -6,7 +6,7 @@ VediSMM publishes a versioned snapshot of the public API v1. The canonical
 docs/openapi.json comes from the website repository. The public snapshot
 preserves those bytes, and the checksum identifies that exact version.
 
-Version 1.6.0 includes calendar readiness, CSV preview and commit, recovery of
+Version 1.7.0 includes calendar readiness, CSV preview and commit, recovery of
 confirmed missed copies, and the current project, story and tracking contracts.
 Use the calendar before a scheduled deadline and advance a CSV plan only after
 a successful preview. Recover only a destination the platform recorded as
