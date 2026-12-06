@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.0] - 2026-12-06
+
+- Choose photos or document attachments for the first VK wall-post comment.
+- Verify photo and document upload permissions per VK connection using the accounts endpoint.
+- Include the chosen delivery mode in first-comment approval snapshots.
+
 ## [1.6.0] - 2026-12-06
 
 - Add first-comment photos for VK wall publications to draft and constraint requests.
