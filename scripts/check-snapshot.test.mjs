@@ -74,6 +74,29 @@ test('accepts the canonical snapshot and returns its exact metadata', async (t) 
   });
 });
 
+test('VK photo layout is optional on input and included on posts and publication preflight', async () => {
+  const spec = JSON.parse(await readFile(resolve(sourceRoot, 'openapi/openapi.json'), 'utf8'));
+  const { schemas } = spec.components;
+  const layout = { $ref: '#/components/schemas/VkPhotoLayout' };
+  assert.deepEqual(schemas.VkPhotoLayout.enum, ['carousel', 'grid']);
+
+  for (const [path, method] of [
+    ['/posts', 'post'],
+    ['/posts/{id}', 'patch'],
+    ['/posts/constraints', 'post'],
+    ['/plugin-publications/drafts', 'post'],
+  ]) {
+    const body = spec.paths[path][method].requestBody.content['application/json'].schema;
+    const request = schemas[body.$ref.split('/').pop()];
+    assert.deepEqual(request.properties.vk_photo_layout, layout, path);
+    assert.ok(!request.required?.includes('vk_photo_layout'), path);
+  }
+  for (const response of [schemas.Post.properties.options, schemas.PublicationPreflight]) {
+    assert.deepEqual(response.properties.vk_photo_layout, layout);
+    assert.ok(response.required.includes('vk_photo_layout'));
+  }
+});
+
 test('the canonical snapshot exposes the tracking links contract', async () => {
   const spec = JSON.parse(await readFile(resolve(sourceRoot, 'openapi/openapi.json'), 'utf8'));
 
