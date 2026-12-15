@@ -6,7 +6,12 @@ VediSMM publishes a versioned snapshot of the public API v1. The canonical
 docs/openapi.json comes from the website repository. The public snapshot
 preserves those bytes, and the checksum identifies that exact version.
 
-Version 1.8.0 includes calendar readiness, CSV preview and commit, recovery of
+Use `vk_photo_layout` with `grid` or `carousel` for VK community posts
+with two to ten photos and no video. Omit the field on PATCH to keep the
+saved choice. Read `options.vk_photo_layout` on the post and check
+`vk_photo_layout` in the preflight response before confirming publication.
+
+Version 1.9.0 includes calendar readiness, CSV preview and commit, recovery of
 confirmed missed copies, and the current project, story and tracking contracts.
 Use the calendar before a scheduled deadline and advance a CSV plan only after
 a successful preview. Recover only a destination the platform recorded as

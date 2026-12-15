@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -2594,7 +2594,7 @@
           "token_expires_at": {"type": ["string", "null"], "format": "date-time"},
           "last_health_check_at": {"type": ["string", "null"], "format": "date-time"},
           "attention_required": {"type": "boolean"},
-          "attention_reason": {"type": ["string", "null"], "enum": ["verification_failed", "credentials_expired", "credentials_expiring", "provider_unavailable", null]},
+          "attention_reason": {"type": ["string", "null"], "enum": ["verification_failed", "credentials_expired", "credentials_expiring", "provider_unavailable", "vk_wall_permission_missing", null]},
           "recommended_action": {"type": ["string", "null"], "enum": ["reconnect", "edit_credentials", "retry_verification", null]},
           "has_error": {"type": "boolean"},
           "created_at": {"type": ["string", "null"], "format": "date-time"}, "updated_at": {"type": ["string", "null"], "format": "date-time"}
@@ -2824,6 +2824,7 @@
           "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "content_overrides": {"type": "object", "description": "Карта network key к точному варианту текста.", "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}, "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
+          "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
@@ -2871,7 +2872,7 @@
       "PublicationPreflight": {
         "type": "object", "additionalProperties": false,
         "description": "Sanitized immutable approval snapshot без provider credentials, storage paths и internal approval hashes.",
-        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "first_comment_attachment_mode", "first_comment_media_ids", "first_comment_media", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
+        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "vk_photo_layout", "first_comment_attachment_mode", "first_comment_media_ids", "first_comment_media", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
         "properties": {
           "post_id": {"type": "integer", "minimum": 1},
           "project_id": {"type": "string", "format": "uuid"},
@@ -2881,6 +2882,7 @@
           "content": {"type": "string", "maxLength": 100000},
           "link": {"anyOf": [{"type": "null"}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}]},
           "first_comment": {"type": "string", "maxLength": 10000},
+          "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "first_comment_media": {"type": "array", "maxItems": 10, "items": {"$ref": "#/components/schemas/PublicationPreflightMedia"}, "description": "ID и SHA-256 изображений в медиатеке ВедиSMM, связанных с подтверждением публикации. При режиме photo ВКонтакте может обработать изображения при загрузке."},
@@ -2977,7 +2979,7 @@
         "properties": {"shorten_links": {"type": "boolean", "default": false, "description": "REST omission остаётся false для обратной совместимости; новые first-party browser/MCP drafts включают per-target immutable short links по умолчанию."}, "add_source": {"type": "boolean", "default": false, "description": "REST omission остаётся false; новые first-party browser/MCP drafts включают network source по умолчанию. Не переписывает сохранённый author content."}}
       },
       "PostTrackingRequestOptions": {"type": "object", "additionalProperties": false, "required": ["tracking"], "properties": {"tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
-      "PostFormat": {"type": "string", "enum": ["post", "story"], "description": "Формат публикации. Для story после завершения черновика выберите сообщества ВКонтакте через VK ID, бизнес-аккаунты Instagram, страницы Facebook или группы Одноклассников и прикрепите ровно один медиафайл. Для ВКонтакте подходят фото и MP4, для Instagram — JPEG до 8 МБ или MP4/MOV длительностью 3–60 секунд, для Facebook — JPEG до 10 МБ или вертикальное MP4 9:16 длительностью 3–60 секунд, для Моментов ОК — JPEG или MP4. Текст, ссылки, подписи, текстовые варианты, первый комментарий и его файлы для истории не передаются."},
+      "PostFormat": {"type": "string", "enum": ["post", "story"], "description": "Формат публикации. Для story после завершения черновика выберите личные страницы ВКонтакте через VK ID, сообщества ВКонтакте через VK ID или по ключу сообщества, бизнес-аккаунты Instagram, страницы Facebook или группы Одноклассников и прикрепите ровно один медиафайл. Для ВКонтакте подходят фото и MP4, для Instagram — JPEG до 8 МБ или MP4/MOV длительностью 3–60 секунд, для Facebook — JPEG до 10 МБ или вертикальное MP4 9:16 длительностью 3–60 секунд, для Моментов ОК — JPEG или MP4. Текст, ссылки, подписи, текстовые варианты, первый комментарий и его файлы для истории не передаются."},
       "CommentAttachmentCapability": {
         "type": "string", "enum": ["allowed", "denied", "unavailable"],
         "description": "allowed — загрузка разрешена; denied — у подключения нет доступа; unavailable — доступ пока не удалось подтвердить."
@@ -2988,6 +2990,10 @@
           "photo": {"$ref": "#/components/schemas/CommentAttachmentCapability"},
           "document": {"$ref": "#/components/schemas/CommentAttachmentCapability"}
         }}}
+      },
+      "VkPhotoLayout": {
+        "type": "string", "enum": ["carousel", "grid"],
+        "description": "Вид фотографий в обычной записи сообщества ВКонтакте. carousel — карусель (по умолчанию), grid — сетка. Применяется при 2–10 фотографиях без видео. Другие площадки, личные страницы и истории используют собственное отображение. Пропуск поля в PATCH сохраняет выбор."
       },
       "FirstCommentAttachmentMode": {
         "type": "string", "enum": ["photo", "document"], "default": "photo",
@@ -3009,6 +3015,7 @@
           "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
+          "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
@@ -3025,6 +3032,7 @@
           "media_ids": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
+          "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
@@ -3042,6 +3050,7 @@
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}, "default": {}},
           "append_signature": {"type": "boolean", "default": false},
           "first_comment": {"type": "string", "maxLength": 10000, "default": ""},
+          "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}
         }
@@ -3243,7 +3252,7 @@
           "status": {"type": "string", "enum": ["draft", "scheduled", "publishing", "published", "partial", "failed"]},
           "version": {"type": "integer", "minimum": 1}, "scheduled_at": {"type": ["string", "null"], "format": "date-time"},
           "published_at": {"type": ["string", "null"], "format": "date-time"},
-          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "first_comment_attachment_mode", "first_comment_media_ids", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"}, "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}, "tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
+          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "vk_photo_layout", "first_comment_attachment_mode", "first_comment_media_ids", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"}, "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"}, "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}, "tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
           "account_ids": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "targets": {"type": "array", "items": {"$ref": "#/components/schemas/PostTarget"}},
           "media": {"type": "array", "items": {"$ref": "#/components/schemas/PostMedia"}},
