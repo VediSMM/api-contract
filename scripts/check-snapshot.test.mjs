@@ -68,10 +68,33 @@ test('accepts the canonical snapshot and returns its exact metadata', async (t) 
   const root = await createRepository(t);
 
   assert.deepEqual(await checkSnapshot(root), {
-    version: '1.8.0',
+    version: '1.9.0',
     sha256: canonicalHash,
     operationCount: 112,
   });
+});
+
+test('VK photo layout is optional on input and included on posts and publication preflight', async () => {
+  const spec = JSON.parse(await readFile(resolve(sourceRoot, 'openapi/openapi.json'), 'utf8'));
+  const { schemas } = spec.components;
+  const layout = { $ref: '#/components/schemas/VkPhotoLayout' };
+  assert.deepEqual(schemas.VkPhotoLayout.enum, ['carousel', 'grid']);
+
+  for (const [path, method] of [
+    ['/posts', 'post'],
+    ['/posts/{id}', 'patch'],
+    ['/posts/constraints', 'post'],
+    ['/plugin-publications/drafts', 'post'],
+  ]) {
+    const body = spec.paths[path][method].requestBody.content['application/json'].schema;
+    const request = schemas[body.$ref.split('/').pop()];
+    assert.deepEqual(request.properties.vk_photo_layout, layout, path);
+    assert.ok(!request.required?.includes('vk_photo_layout'), path);
+  }
+  for (const response of [schemas.Post.properties.options, schemas.PublicationPreflight]) {
+    assert.deepEqual(response.properties.vk_photo_layout, layout);
+    assert.ok(response.required.includes('vk_photo_layout'));
+  }
 });
 
 test('the canonical snapshot exposes the tracking links contract', async () => {
@@ -205,9 +228,9 @@ for (const [name, contents] of [
 }
 
 for (const [name, contents] of [
-  ['missing trailing LF', '1.8.0'],
-  ['CRLF ending', '1.8.0\r\n'],
-  ['extra trailing LF', '1.8.0\n\n'],
+  ['missing trailing LF', '1.9.0'],
+  ['CRLF ending', '1.9.0\r\n'],
+  ['extra trailing LF', '1.9.0\n\n'],
 ]) {
   test(`rejects a VERSION file with ${name}`, async (t) => {
     const root = await createRepository(t);
@@ -233,7 +256,7 @@ test('normal checking is read-only', async (t) => {
 });
 
 for (const [name, path, contents] of [
-  ['VERSION', 'VERSION', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('1.8.0\n')])],
+  ['VERSION', 'VERSION', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('1.9.0\n')])],
   [
     'openapi/openapi.json',
     'openapi/openapi.json',
@@ -337,7 +360,7 @@ test('--write-hash is the only mutation and writes a checkable LF-terminated dig
   assert.deepEqual(await readFile(resolve(root, 'VERSION')), versionBefore);
   assert.deepEqual((await readdir(root)).sort(), ['VERSION', 'openapi', 'openapi.sha256', 'scripts']);
   assert.deepEqual(await checkSnapshot(root), {
-    version: '1.8.0',
+    version: '1.9.0',
     sha256: sha256(snapshotBytes),
     operationCount: 112,
   });

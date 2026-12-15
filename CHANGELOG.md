@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.9.0] - 2026-12-15
+
+- Add optional `vk_photo_layout` to post creation, updates, constraints and plugin drafts.
+- Return the saved layout in post options and publication preflight. Grid selection is bound to the approval snapshot.
+
 ## [1.8.0] - 2026-12-07
 
 - Added agency client management operations with account-specific scopes.
