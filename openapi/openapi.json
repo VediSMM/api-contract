@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.9.0",
+    "version": "1.12.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -15,6 +15,7 @@
     {"url": "/api/v1", "description": "Current origin"}
   ],
   "tags": [
+    {"name":"Mobile","description":"Мобильный клиент ВедиSMM."},
     {"name": "System", "description": "Состояние и машинный контракт API."},
     {"name": "Auth", "description": "Opaque access/refresh sessions и восстановление доступа."},
     {"name": "Agency", "description": "Клиенты, приглашения и отзыв подтверждённого доступа."},
@@ -182,6 +183,665 @@
     }
   ],
   "paths": {
+    "/mobile/activity": {
+      "get": {
+        "tags": [
+          "Mobile"
+        ],
+        "operationId": "getMobileActivity",
+        "summary": "Публикации и переходы людей по часам UTC",
+        "description": "Только пользовательская API-сессия. Персональные токены не принимаются.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnalyticsFrom"
+          },
+          {
+            "$ref": "#/components/parameters/AnalyticsTo"
+          },
+          {
+            "$ref": "#/components/parameters/AnalyticsNetwork"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результат текущего кабинета",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "published": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "bucket",
+                              "network",
+                              "amount"
+                            ],
+                            "properties": {
+                              "network": {
+                                "type": "string"
+                              },
+                              "bucket": {
+                                "type": "string",
+                                "example": "2026-12-15 13"
+                              },
+                              "amount": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "clicks": {
+                          "oneOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "bucket",
+                                  "network",
+                                  "amount"
+                                ],
+                                "properties": {
+                                  "network": {
+                                    "type": "string"
+                                  },
+                                  "bucket": {
+                                    "type": "string",
+                                    "example": "2026-12-15 13"
+                                  },
+                                  "amount": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tracked_networks": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-required-scopes": [
+          "analytics:read",
+          "tracking:read"
+        ]
+      }
+    },
+    "/mobile/comments": {
+      "get": {
+        "tags": [
+          "Mobile"
+        ],
+        "operationId": "listMobileComments",
+        "summary": "Ветки обсуждений",
+        "description": "Только пользовательская API-сессия. Персональные токены не принимаются.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "new",
+                "needs_reply",
+                "replied",
+                "resolved",
+                "spam"
+              ]
+            },
+            "in": "query"
+          },
+          {
+            "name": "network",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "post_id",
+            "schema": {
+              "type": "integer"
+            },
+            "in": "query"
+          },
+          {
+            "name": "account_id",
+            "schema": {
+              "type": "integer"
+            },
+            "in": "query"
+          },
+          {
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результат текущего кабинета",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                        "additionalProperties": true,
+                        "properties": {
+                          "root_comment_id": {
+                            "type": "integer"
+                          },
+                          "account": {
+                            "type": "object",
+                            "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                            "additionalProperties": true,
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "network": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "text": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "post": {
+                            "type": "object",
+                            "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                            "additionalProperties": true,
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "has_more": {
+                          "type": "boolean"
+                        },
+                        "next_cursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "limit": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-required-scopes": [
+          "posts:read"
+        ]
+      }
+    },
+    "/mobile/comments/{id}": {
+      "get": {
+        "tags": [
+          "Mobile"
+        ],
+        "operationId": "getMobileThread",
+        "summary": "Сообщения и доступные действия",
+        "description": "Только пользовательская API-сессия. Персональные токены не принимаются.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результат текущего кабинета",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                      "additionalProperties": true,
+                      "properties": {
+                        "root_comment_id": {
+                          "type": "integer"
+                        },
+                        "account": {
+                          "type": "object",
+                          "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                          "additionalProperties": true,
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "network": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "text": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "post": {
+                          "type": "object",
+                          "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                          "additionalProperties": true,
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "comments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                            "additionalProperties": true,
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "author_name": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "root_comment_id": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "actions": {
+                          "type": [
+                            "object",
+                            "array"
+                          ]
+                        },
+                        "commands": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "comment_id": {
+                                "type": "integer"
+                              },
+                              "action": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-required-scopes": [
+          "posts:read"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Mobile"
+        ],
+        "operationId": "respondMobileThread",
+        "summary": "Отметка прочтения или действие в соцсети",
+        "description": "Только пользовательская API-сессия. Персональные токены не принимаются.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "maxLength": 190
+            },
+            "description": "Обязателен для действий в соцсетях."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результат текущего кабинета",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "202": {
+            "description": "Действие поставлено в очередь",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "Доступные поля обсуждения зависят от прав и площадки.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        },
+        "x-required-scopes": [
+          "posts:read",
+          "posts:publish"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "comment_id",
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "reply",
+                      "like",
+                      "unlike",
+                      "report_abuse",
+                      "report_spam"
+                    ]
+                  },
+                  "comment_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 10000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/calendar/readiness": {
       "get": {
         "tags": [
@@ -1522,6 +2182,21 @@
         "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by engagement DESC, reach DESC, id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
       }
     },
+    "/analytics/vk-posts": {
+      "get": {
+        "tags": ["Analytics"], "operationId": "listAnalyticsVkPosts", "summary": "Получить статистику записей сообществ ВКонтакте",
+        "description": "Фильтры from и to выбирают записи по дате публикации. Замеры period относятся к интервалу, указанному для записи, максимум 365 дней. lifetime содержит последние известные итоги за всё время. Недоступные группы метрик и значения возвращаются как null. Курсор связан с пользователем и фильтром.",
+        "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
+          {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"},
+          {"$ref": "#/components/parameters/CursorQuery"},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}}
+        ],
+        "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by published_at DESC, target_id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsVkPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+      }
+    },
     "/webhooks": {
       "get": {
         "tags": ["Webhooks"], "operationId": "listWebhooks", "summary": "Получить webhook endpoints",
@@ -2825,6 +3500,9 @@
           "content_overrides": {"type": "object", "description": "Карта network key к точному варианту текста.", "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}, "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_story": {"$ref": "#/components/schemas/VkStory"},
+          "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
+          "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
@@ -2872,7 +3550,7 @@
       "PublicationPreflight": {
         "type": "object", "additionalProperties": false,
         "description": "Sanitized immutable approval snapshot без provider credentials, storage paths и internal approval hashes.",
-        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "vk_photo_layout", "first_comment_attachment_mode", "first_comment_media_ids", "first_comment_media", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
+        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "vk_photo_layout", "vk_story", "comments_disabled_for", "vk_photo_crops", "first_comment_attachment_mode", "first_comment_media_ids", "first_comment_media", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
         "properties": {
           "post_id": {"type": "integer", "minimum": 1},
           "project_id": {"type": "string", "format": "uuid"},
@@ -2883,6 +3561,9 @@
           "link": {"anyOf": [{"type": "null"}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}]},
           "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_story": {"$ref": "#/components/schemas/VkStory"},
+          "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
+          "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "first_comment_media": {"type": "array", "maxItems": 10, "items": {"$ref": "#/components/schemas/PublicationPreflightMedia"}, "description": "ID и SHA-256 изображений в медиатеке ВедиSMM, связанных с подтверждением публикации. При режиме photo ВКонтакте может обработать изображения при загрузке."},
@@ -2991,6 +3672,21 @@
           "document": {"$ref": "#/components/schemas/CommentAttachmentCapability"}
         }}}
       },
+      "VkStory": {"type": "boolean", "description": "Для обычной записи в сообществе ВК. После подтверждения каждой записи создаётся отдельная история со ссылкой на неё. Используется первое вложение (фото или MP4), без вложений — начало текста на карточке. По умолчанию выключено. В PATCH пропуск сохраняет настройку."},
+      "CommentsDisabledFor": {
+        "type": "array", "uniqueItems": true, "maxItems": 2, "items": {"type": "string", "enum": ["vk", "ok"]}, "description": "Отключить комментарии при публикации записи в выбранных сетях. Для историй недоступно. В PATCH передайте [] для сброса."
+      },
+      "VkPhotoCrops": {
+        "type": "array", "maxItems": 10, "items": {"$ref": "#/components/schemas/VkPhotoCrop"}, "description": "Кадры фотографий для карусели сообщества ВКонтакте из 2–10 фото. Укажите до одного кадра на загруженное фото поста. Единица равна 1/10000 ширины или высоты исходника. Отсчёт от левого верхнего угла. x + width и y + height не больше 10000. В PATCH передайте [] для сброса."
+      },
+      "VkPhotoCrop": {
+        "type": "object", "additionalProperties": false, "required": ["media_id", "x", "y", "width", "height"],
+        "properties": {"media_id": {"type": "integer", "minimum": 1},
+          "x": {"type": "integer", "minimum": 0, "maximum": 9999},
+          "y": {"type": "integer", "minimum": 0, "maximum": 9999},
+          "width": {"type": "integer", "minimum": 1, "maximum": 10000},
+          "height": {"type": "integer", "minimum": 1, "maximum": 10000}}
+      },
       "VkPhotoLayout": {
         "type": "string", "enum": ["carousel", "grid"],
         "description": "Вид фотографий в обычной записи сообщества ВКонтакте. carousel — карусель (по умолчанию), grid — сетка. Применяется при 2–10 фотографиях без видео. Другие площадки, личные страницы и истории используют собственное отображение. Пропуск поля в PATCH сохраняет выбор."
@@ -3016,6 +3712,9 @@
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_story": {"$ref": "#/components/schemas/VkStory"},
+          "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
+          "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
@@ -3033,6 +3732,9 @@
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_story": {"$ref": "#/components/schemas/VkStory"},
+          "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
+          "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"},
           "options": {"$ref": "#/components/schemas/PostTrackingRequestOptions"}
@@ -3051,6 +3753,9 @@
           "append_signature": {"type": "boolean", "default": false},
           "first_comment": {"type": "string", "maxLength": 10000, "default": ""},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_story": {"$ref": "#/components/schemas/VkStory"},
+          "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
+          "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
           "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"},
           "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}
         }
@@ -3252,7 +3957,10 @@
           "status": {"type": "string", "enum": ["draft", "scheduled", "publishing", "published", "partial", "failed"]},
           "version": {"type": "integer", "minimum": 1}, "scheduled_at": {"type": ["string", "null"], "format": "date-time"},
           "published_at": {"type": ["string", "null"], "format": "date-time"},
-          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "vk_photo_layout", "first_comment_attachment_mode", "first_comment_media_ids", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"}, "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"}, "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}, "tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
+          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "vk_photo_layout", "vk_story", "comments_disabled_for", "vk_photo_crops", "first_comment_attachment_mode", "first_comment_media_ids", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_story": {"$ref": "#/components/schemas/VkStory"},
+          "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
+          "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"}, "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"}, "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}, "tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
           "account_ids": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
           "targets": {"type": "array", "items": {"$ref": "#/components/schemas/PostTarget"}},
           "media": {"type": "array", "items": {"$ref": "#/components/schemas/PostMedia"}},
@@ -3398,6 +4106,44 @@
       "AnalyticsAudienceResponse": {
         "type": "object", "additionalProperties": false, "required": ["data", "meta"],
         "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AnalyticsAudienceRow"}}, "meta": {"$ref": "#/components/schemas/AnalyticsResourceMeta"}}
+      },
+      "AnalyticsVkPeriod": {
+        "type": ["object", "null"], "additionalProperties": false, "required": ["from", "to", "reach", "reach_subscribers", "reach_viral", "views", "likes", "comments", "shares", "bookmarks", "hides", "complaints"],
+        "properties": {"from": {"type": "string", "format": "date-time"},
+          "to": {"type": "string", "format": "date-time"},
+          "reach": {"type": ["integer", "null"], "minimum": 0},
+          "reach_subscribers": {"type": ["integer", "null"], "minimum": 0},
+          "reach_viral": {"type": ["integer", "null"], "minimum": 0},
+          "views": {"type": ["integer", "null"], "minimum": 0},
+          "likes": {"type": ["integer", "null"], "minimum": 0},
+          "comments": {"type": ["integer", "null"], "minimum": 0},
+          "shares": {"type": ["integer", "null"], "minimum": 0},
+          "bookmarks": {"type": ["integer", "null"], "minimum": 0},
+          "hides": {"type": ["integer", "null"], "minimum": 0},
+          "complaints": {"type": ["integer", "null"], "minimum": 0}}
+      },
+      "AnalyticsVkLifetime": {
+        "type": ["object", "null"], "additionalProperties": false, "required": ["as_of", "link_clicks", "group_visits", "subscriptions"],
+        "properties": {"as_of": {"type": "string", "format": "date-time"},
+          "link_clicks": {"type": ["integer", "null"], "minimum": 0},
+          "group_visits": {"type": ["integer", "null"], "minimum": 0},
+          "subscriptions": {"type": ["integer", "null"], "minimum": 0}}
+      },
+      "AnalyticsVkPost": {
+        "type": "object", "additionalProperties": false, "required": ["post_id", "target_id", "account_id", "account_name", "title", "published_at", "url", "period", "lifetime"],
+        "properties": {"post_id": {"type": "integer", "minimum": 1},
+          "target_id": {"type": "integer", "minimum": 1},
+          "account_id": {"type": "integer", "minimum": 1},
+          "account_name": {"type": "string"},
+          "title": {"type": ["string", "null"]},
+          "published_at": {"type": "string", "format": "date-time"},
+          "url": {"type": "string", "format": "uri"},
+          "period": {"$ref": "#/components/schemas/AnalyticsVkPeriod"},
+          "lifetime": {"$ref": "#/components/schemas/AnalyticsVkLifetime"}}
+      },
+      "AnalyticsVkPostListResponse": {
+        "type": "object", "additionalProperties": false, "required": ["data", "meta"],
+        "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AnalyticsVkPost"}}, "meta": {"$ref": "#/components/schemas/AnalyticsPageMeta"}}
       },
       "AnalyticsPostListResponse": {
         "type": "object", "additionalProperties": false, "required": ["data", "meta"],

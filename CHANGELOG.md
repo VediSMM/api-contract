@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.12.0] - 2026-12-16
+
+- Support optional linked VK community stories, comment controls and carousel photo crops.
+- Sync all 117 OpenAPI 1.12.0 operations including VK analytics and four mobile endpoints.
+
 ## [1.9.0] - 2026-12-15
 
 - Add optional `vk_photo_layout` to post creation, updates, constraints and plugin drafts.
