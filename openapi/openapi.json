@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.12.0",
+    "version": "1.13.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -3500,6 +3500,7 @@
           "content_overrides": {"type": "object", "description": "Карта network key к точному варианту текста.", "propertyNames": {"enum": ["vk", "ok", "telegram", "instagram", "facebook", "x", "tumblr", "dzen", "pinterest", "linkedin", "mastodon", "bluesky", "discord", "threads", "reddit", "max", "youtube", "rutube", "tiktok"]}, "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_message_button": {"$ref": "#/components/schemas/VkMessageButton"},
           "vk_story": {"$ref": "#/components/schemas/VkStory"},
           "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
           "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
@@ -3550,7 +3551,7 @@
       "PublicationPreflight": {
         "type": "object", "additionalProperties": false,
         "description": "Sanitized immutable approval snapshot без provider credentials, storage paths и internal approval hashes.",
-        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "vk_photo_layout", "vk_story", "comments_disabled_for", "vk_photo_crops", "first_comment_attachment_mode", "first_comment_media_ids", "first_comment_media", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
+        "required": ["post_id", "project_id", "project_version", "post_version", "action", "scheduled_at", "content", "link", "first_comment", "vk_photo_layout", "vk_story", "vk_message_button", "comments_disabled_for", "vk_photo_crops", "first_comment_attachment_mode", "first_comment_media_ids", "first_comment_media", "options", "content_overrides", "media", "destinations", "constraints", "approval"],
         "properties": {
           "post_id": {"type": "integer", "minimum": 1},
           "project_id": {"type": "string", "format": "uuid"},
@@ -3561,6 +3562,7 @@
           "link": {"anyOf": [{"type": "null"}, {"type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "minLength": 1, "maxLength": 500}]},
           "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_message_button": {"$ref": "#/components/schemas/VkMessageButton"},
           "vk_story": {"$ref": "#/components/schemas/VkStory"},
           "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
           "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
@@ -3672,6 +3674,7 @@
           "document": {"$ref": "#/components/schemas/CommentAttachmentCapability"}
         }}}
       },
+      "VkMessageButton": {"type": "boolean", "description": "Кнопка «Написать сообществу» под 1–10 фотографиями. Для сообществ ВКонтакте, подключённых через VK ID с включёнными сообщениями. По умолчанию выключена. В черновике можно выбрать фото и сообщества позже. Пропуск в PATCH сохраняет выбор, false отключает. Не применяется к личным страницам, историям и другим сетям."},
       "VkStory": {"type": "boolean", "description": "Для обычной записи в сообществе ВК. После подтверждения каждой записи создаётся отдельная история со ссылкой на неё. Используется первое вложение (фото или MP4), без вложений — начало текста на карточке. По умолчанию выключено. В PATCH пропуск сохраняет настройку."},
       "CommentsDisabledFor": {
         "type": "array", "uniqueItems": true, "maxItems": 2, "items": {"type": "string", "enum": ["vk", "ok"]}, "description": "Отключить комментарии при публикации записи в выбранных сетях. Для историй недоступно. В PATCH передайте [] для сброса."
@@ -3712,6 +3715,7 @@
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_message_button": {"$ref": "#/components/schemas/VkMessageButton"},
           "vk_story": {"$ref": "#/components/schemas/VkStory"},
           "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
           "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
@@ -3732,6 +3736,7 @@
           "content_overrides": {"type": "object", "description": "Карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string", "maxLength": 100000}},
           "append_signature": {"type": "boolean"}, "first_comment": {"type": "string", "maxLength": 10000},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_message_button": {"$ref": "#/components/schemas/VkMessageButton"},
           "vk_story": {"$ref": "#/components/schemas/VkStory"},
           "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
           "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
@@ -3753,6 +3758,7 @@
           "append_signature": {"type": "boolean", "default": false},
           "first_comment": {"type": "string", "maxLength": 10000, "default": ""},
           "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_message_button": {"$ref": "#/components/schemas/VkMessageButton"},
           "vk_story": {"$ref": "#/components/schemas/VkStory"},
           "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
           "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"},
@@ -3957,7 +3963,8 @@
           "status": {"type": "string", "enum": ["draft", "scheduled", "publishing", "published", "partial", "failed"]},
           "version": {"type": "integer", "minimum": 1}, "scheduled_at": {"type": ["string", "null"], "format": "date-time"},
           "published_at": {"type": ["string", "null"], "format": "date-time"},
-          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "vk_photo_layout", "vk_story", "comments_disabled_for", "vk_photo_crops", "first_comment_attachment_mode", "first_comment_media_ids", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "options": {"type": "object", "additionalProperties": false, "required": ["overrides", "append_signature", "first_comment", "vk_photo_layout", "vk_story", "vk_message_button", "comments_disabled_for", "vk_photo_crops", "first_comment_attachment_mode", "first_comment_media_ids", "tracking"], "properties": {"overrides": {"type": "object", "description": "Сохранённая карта ключей сетей к вариантам текста.", "additionalProperties": {"type": "string"}}, "append_signature": {"type": "boolean"}, "first_comment": {"type": "string"}, "vk_photo_layout": {"$ref": "#/components/schemas/VkPhotoLayout"},
+          "vk_message_button": {"$ref": "#/components/schemas/VkMessageButton"},
           "vk_story": {"$ref": "#/components/schemas/VkStory"},
           "comments_disabled_for": {"$ref": "#/components/schemas/CommentsDisabledFor"},
           "vk_photo_crops": {"$ref": "#/components/schemas/VkPhotoCrops"}, "first_comment_attachment_mode": {"$ref": "#/components/schemas/FirstCommentAttachmentMode"}, "first_comment_media_ids": {"$ref": "#/components/schemas/FirstCommentMediaIds"}, "tracking": {"$ref": "#/components/schemas/TrackingSettings"}}},
