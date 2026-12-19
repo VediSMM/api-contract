@@ -11,7 +11,7 @@ with two to ten photos and no video. Omit the field on PATCH to keep the
 saved choice. Read `options.vk_photo_layout` on the post and check
 `vk_photo_layout` in the preflight response before confirming publication.
 
-Version 1.13.0 includes calendar readiness, CSV preview and commit, recovery of
+Version 1.15.0 includes calendar readiness, CSV preview and commit, recovery of
 confirmed missed copies, and the current project, story and tracking contracts.
 Use the calendar before a scheduled deadline and advance a CSV plan only after
 a successful preview. Recover only a destination the platform recorded as

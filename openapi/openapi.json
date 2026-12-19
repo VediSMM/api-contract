@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.13.0",
-    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят.",
+    "version": "1.15.0",
+    "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят. Для запросов с Bearer действует общий лимит на пользователя вместе с MCP (120 за календарную минуту и 3000 за час). Необязательная метка X-VediSMM-Client используется для статистики SDK и плагинов.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
       "name": "VediSMM API Terms of Service",
@@ -319,7 +319,8 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "x-required-scopes": [
           "analytics:read",
@@ -497,7 +498,8 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "x-required-scopes": [
           "posts:read"
@@ -662,7 +664,8 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "x-required-scopes": [
           "posts:read"
@@ -798,7 +801,8 @@
           },
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "x-required-scopes": [
           "posts:read",
@@ -894,9 +898,11 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
+          "429": {"$ref": "#/components/responses/RateLimited"},
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "description": "Прогноз по сохранённому состоянию подключений и подтверждённые пропуски в пределах окна. До 100 детальных строк в каждом списке.",
         "parameters": [
@@ -972,9 +978,11 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
+          "429": {"$ref": "#/components/responses/RateLimited"},
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "description": "Возвращает даты, аккаунты, изображения, проблемы по строкам и отпечаток пригодного пакета.",
         "requestBody": {
@@ -1052,9 +1060,11 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
+          "429": {"$ref": "#/components/responses/RateLimited"},
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         },
         "requestBody": {
           "required": true,
@@ -1139,9 +1149,11 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
+          "429": {"$ref": "#/components/responses/RateLimited"},
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       }
     },
@@ -1224,9 +1236,11 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
+          "429": {"$ref": "#/components/responses/RateLimited"},
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       },
       "post": {
@@ -1296,7 +1310,8 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       }
     },
@@ -1342,9 +1357,11 @@
           "409": {
             "$ref": "#/components/responses/Conflict"
           },
+          "429": {"$ref": "#/components/responses/RateLimited"},
           "500": {
             "$ref": "#/components/responses/InternalError"
-          }
+          },
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       }
     },
@@ -1438,27 +1455,27 @@
       "post": {
         "tags": ["Auth"], "operationId": "logout", "summary": "Отозвать текущую API-сессию",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"204": {"description":"Сессия отозвана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Сессия отозвана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/auth/logout-all": {
       "post": {
         "tags": ["Auth"], "operationId": "logoutAll", "summary": "Отозвать все API-сессии пользователя",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"204": {"description":"Все сессии отозваны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Все сессии отозваны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/me": {
       "get": {
         "tags": ["Profile"], "operationId": "getMe", "summary": "Получить текущий профиль",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"Текущий профиль.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Текущий профиль.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Profile"], "operationId": "updateMe", "summary": "Изменить имя или часовой пояс",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProfileUpdateRequest"}}}},
-        "responses": {"200": {"description":"Обновлённый профиль.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Обновлённый профиль.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Profile"], "operationId": "deleteMe", "summary": "Поставить удаление аккаунта в очередь",
@@ -1468,7 +1485,7 @@
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AccountDeletionRequest"}}}},
         "responses": {
           "202": {"description":"Удаление поставлено в очередь; credentials уже отозваны.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountDeletionResponse"}}}},
-          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       }
     },
@@ -1477,7 +1494,7 @@
         "tags": ["Profile"], "operationId": "changePassword", "summary": "Изменить пароль и отозвать другие сессии",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PasswordChangeRequest"}}}},
-        "responses": {"204": {"description":"Пароль изменён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Пароль изменён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/audit-events": {
@@ -1491,7 +1508,7 @@
         ],
         "responses": {
           "200": {"description":"Страница redacted audit events.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuditEventListResponse"}}}},
-          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}
+          "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       }
     },
@@ -1499,7 +1516,7 @@
       "get": {
         "tags": ["Sessions"], "operationId": "listSessions", "summary": "Получить активные API-сессии",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"Активные сессии.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Активные сессии.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/sessions/{id}": {
@@ -1507,25 +1524,26 @@
       "get": {
         "tags": ["Sessions"], "operationId": "getSession", "summary": "Получить API-сессию",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"API-сессия.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"API-сессия.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Sessions"], "operationId": "revokeSession", "summary": "Отозвать API-сессию",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
-        "responses": {"204": {"description":"Сессия отозвана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Сессия отозвана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/personal-tokens": {
       "get": {
         "tags": ["Personal tokens"], "operationId": "listPersonalTokens", "summary": "Получить персональные токены",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"Токены без raw values и hashes.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Токены без raw values и hashes.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Personal tokens"], "operationId": "createPersonalToken", "summary": "Создать scoped персональный токен",
+        "description": "Чтобы ограничить токен одним сообществом ВК, укажите vk_account_id из GET /accounts. Поддерживаются accounts:read, media:read, media:write, posts:read, posts:write, posts:publish и jobs:read. Для публикации передайте только выбранное подключение в account_ids. Доступны только материалы этого токена. Без vk_account_id сохраняется обычный режим.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenCreateRequest"}}}},
-        "responses": {"201": {"description":"Токен; raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Токен; raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/personal-tokens/{id}": {
@@ -1533,18 +1551,18 @@
       "get": {
         "tags": ["Personal tokens"], "operationId": "getPersonalToken", "summary": "Получить персональный токен без raw value",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"Метаданные токена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Метаданные токена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Personal tokens"], "operationId": "updatePersonalToken", "summary": "Изменить имя, scopes или срок токена",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenUpdateRequest"}}}},
-        "responses": {"200": {"description":"Обновлённый токен без raw value.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Обновлённый токен без raw value.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Personal tokens"], "operationId": "revokePersonalToken", "summary": "Отозвать персональный токен",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
-        "responses": {"204": {"description":"Токен отозван.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Токен отозван.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/personal-tokens/{id}/rotate": {
@@ -1552,20 +1570,20 @@
       "post": {
         "tags": ["Personal tokens"], "operationId": "rotatePersonalToken", "summary": "Ротировать raw value персонального токена",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
-        "responses": {"200": {"description":"Ротированный токен; новый raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Ротированный токен; новый raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/me/signatures": {
       "get": {
         "tags": ["Preferences"], "operationId": "getSignatures", "summary": "Получить подписи пользователя",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"Общая и сетевые подписи.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SignatureResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Общая и сетевые подписи.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SignatureResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "put": {
         "tags": ["Preferences"], "operationId": "replaceSignatures", "summary": "Полностью заменить подписи пользователя",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignatureReplaceRequest"}}}},
-        "responses": {"200": {"description":"Заменённые подписи.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SignatureResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Заменённые подписи.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SignatureResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/me/templates": {
@@ -1573,13 +1591,13 @@
         "tags": ["Preferences"], "operationId": "listContentTemplates", "summary": "Получить страницу шаблонов контента",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant-scoped cursor page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Preferences"], "operationId": "createContentTemplate", "summary": "Создать шаблон контента",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ContentTemplateCreateRequest"}}}},
-        "responses": {"201": {"description":"Созданный шаблон.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Созданный шаблон.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/me/templates/{id}": {
@@ -1587,27 +1605,27 @@
       "get": {
         "tags": ["Preferences"], "operationId": "getContentTemplate", "summary": "Получить шаблон контента",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:read"],
-        "responses": {"200": {"description":"Шаблон пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Шаблон пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Preferences"], "operationId": "updateContentTemplate", "summary": "Изменить шаблон с optimistic concurrency",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ContentTemplateUpdateRequest"}}}},
-        "responses": {"200": {"description":"Обновлённый шаблон.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Обновлённый шаблон.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentTemplateResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Preferences"], "operationId": "deleteContentTemplate", "summary": "Удалить актуальную версию шаблона",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"204": {"description":"Шаблон удалён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Шаблон удалён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/networks": {
       "get": {
         "tags": ["Networks"], "operationId": "listNetworks", "summary": "Получить публичные возможности включённых соцсетей",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["networks:read"],
-        "responses": {"200": {"description":"Реестр включённых сетей в стабильном порядке.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Реестр включённых сетей в стабильном порядке.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkListResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/networks/{key}": {
@@ -1615,7 +1633,7 @@
       "get": {
         "tags": ["Networks"], "operationId": "getNetwork", "summary": "Получить возможности одной соцсети",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["networks:read"],
-        "responses": {"200": {"description":"Публичная конфигурация сети без credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Публичная конфигурация сети без credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/connection-sessions": {
@@ -1630,7 +1648,7 @@
           "201": {"description":"Новая сессия подключения.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"schema":{"const":"false"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionStartResponse"}}}},
           "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"},
           "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"},
-          "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "502": {"$ref": "#/components/responses/BadGateway"}
+          "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "502": {"$ref": "#/components/responses/BadGateway"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}
         }
       }
     },
@@ -1639,12 +1657,12 @@
       "get": {
         "tags": ["Connections"], "operationId": "getAccountConnection", "summary": "Получить состояние подключения",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
-        "responses": {"200": {"description":"Tenant-scoped состояние без credentials и diagnostics.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped состояние без credentials и diagnostics.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Connections"], "operationId": "cancelAccountConnection", "summary": "Отменить незавершённое подключение",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
-        "responses": {"204": {"description":"Сессия отменена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Сессия отменена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/connection-sessions/{id}/confirm": {
@@ -1654,7 +1672,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConnectionConfirmRequest"}}}},
-        "responses": {"200": {"description":"Подключение завершено или идемпотентно воспроизведено.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"schema":{"type":"string","enum":["true","false"]}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Подключение завершено или идемпотентно воспроизведено.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"schema":{"type":"string","enum":["true","false"]}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConnectionResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/accounts": {
@@ -1662,7 +1680,7 @@
         "tags": ["Accounts"], "operationId": "listAccounts", "summary": "Получить страницу подключённых аккаунтов",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant-scoped cursor page без credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page без credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/accounts/{id}": {
@@ -1670,12 +1688,12 @@
       "get": {
         "tags": ["Accounts"], "operationId": "getAccount", "summary": "Получить подключённый аккаунт",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
-        "responses": {"200": {"description":"Санитизированный аккаунт.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Санитизированный аккаунт.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Accounts"], "operationId": "disconnectAccount", "summary": "Отключить аккаунт и revalidate scheduled posts",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
-        "responses": {"200": {"description":"Аккаунт удалён; затронутые публикации перечислены явно.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountDisconnectResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Аккаунт удалён; затронутые публикации перечислены явно.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountDisconnectResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/accounts/{id}/verify": {
@@ -1683,7 +1701,7 @@
       "post": {
         "tags": ["Accounts"], "operationId": "verifyAccount", "summary": "Перепроверить credentials подключённого аккаунта",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
-        "responses": {"200": {"description":"Результат проверки с явным verified_remotely.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountVerificationResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "502": {"$ref": "#/components/responses/BadGateway"}}
+        "responses": {"200": {"description":"Результат проверки с явным verified_remotely.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountVerificationResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "502": {"$ref": "#/components/responses/BadGateway"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/accounts/{id}/comment-attachment-capabilities": {
@@ -1692,7 +1710,7 @@
         "tags": ["Accounts"], "operationId": "checkCommentAttachmentCapabilities", "summary": "Проверить доступ к фото и документам в комментариях ВКонтакте",
         "description": "Запрашивает разрешения подключения у ВКонтакте и сохраняет результат проверки. Медиа и комментарии не отправляются. При недоступности проверки допускается повторить запрос позже.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:read"],
-        "responses": {"200": {"description": "Доступ для фото и документов.", "headers": {"Request-Id": {"$ref": "#/components/headers/RequestId"}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CommentAttachmentCapabilitiesResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description": "Доступ для фото и документов.", "headers": {"Request-Id": {"$ref": "#/components/headers/RequestId"}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CommentAttachmentCapabilitiesResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/groups": {
@@ -1700,13 +1718,13 @@
         "tags": ["Groups"], "operationId": "listGroups", "summary": "Получить страницу групп аккаунтов",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant-scoped cursor page групп и их точного состава.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page групп и их точного состава.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Groups"], "operationId": "createGroup", "summary": "Создать группу аккаунтов атомарно",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupCreateRequest"}}}},
-        "responses": {"201": {"description":"Созданная группа.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Созданная группа.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/groups/{id}": {
@@ -1714,21 +1732,21 @@
       "get": {
         "tags": ["Groups"], "operationId": "getGroup", "summary": "Получить группу аккаунтов",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:read"],
-        "responses": {"200": {"description":"Группа текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Группа текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Groups"], "operationId": "updateGroup", "summary": "Изменить группу с optimistic concurrency",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupUpdateRequest"}}}},
-        "responses": {"200": {"description":"Обновлённая группа.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Обновлённая группа.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Groups"], "operationId": "deleteGroup", "summary": "Удалить актуальную версию группы",
         "description": "Удаление группы, связанной хотя бы с одним активным или архивным проектом, намеренно отклоняется 409 group_in_use; сначала отвяжите проекты.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"204": {"description":"Группа и её membership удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Группа и её membership удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/groups/{id}/accounts": {
@@ -1739,7 +1757,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["groups:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GroupAccountsReplaceRequest"}}}},
-        "responses": {"200": {"description":"Группа с новым точным составом.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Группа с новым точным составом.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GroupResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/projects": {
@@ -1747,14 +1765,14 @@
         "tags": ["Projects"], "operationId": "listProjects", "summary": "Получить активные профили проектов",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant-scoped cursor page проектов с безопасными политиками и assets.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page проектов с безопасными политиками и assets.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Projects"], "operationId": "createProject", "summary": "Создать серверный профиль проекта",
         "description": "Политики имеют закрытые allowlists и не принимают raw credentials. Связанная группа должна принадлежать текущему пользователю.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectCreateRequest"}}}},
-        "responses": {"201": {"description":"Созданный проект.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Созданный проект.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/projects/{project_id}": {
@@ -1762,21 +1780,21 @@
       "get": {
         "tags": ["Projects"], "operationId": "getProject", "summary": "Получить профиль проекта",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:read"],
-        "responses": {"200": {"description":"Проект текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Проект текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Projects"], "operationId": "updateProject", "summary": "Изменить актуальную версию проекта",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectUpdateRequest"}}}},
-        "responses": {"200": {"description":"Обновлённый проект.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Обновлённый проект.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Projects"], "operationId": "archiveProject", "summary": "Архивировать актуальную версию проекта",
         "description": "Commit barrier отклоняет архивирование 409 account_unavailable, если аккаунт перестал принимать мутации после аутентификации.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"204": {"description":"Проект архивирован.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Проект архивирован.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/projects/{project_id}/assets": {
@@ -1786,7 +1804,7 @@
         "description": "Принимает owned media и EXIF-free provenance; raw provider credentials и storage paths не являются частью ресурса.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["projects:write", "media:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectAssetAttachRequest"}}}},
-        "responses": {"201": {"description":"Проект с новым asset и увеличенной версией.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Проект с новым asset и увеличенной версией.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-links": {
@@ -1795,7 +1813,7 @@
         "description": "Возвращает неархивированные ссылки newest-first. Cursor непрозрачен, подписан и привязан к пользователю; offset не поддерживается.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant-scoped cursor page неархивированных ссылок.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page неархивированных ссылок.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Tracking links"], "operationId": "createTrackingLink", "summary": "Создать неизменяемую короткую ссылку",
@@ -1803,7 +1821,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TrackingLinkCreateRequest"}}}},
-        "responses": {"201": {"description":"Созданная либо точно воспроизведённая короткая ссылка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"201": {"description":"Созданная либо точно воспроизведённая короткая ссылка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-links/{id}": {
@@ -1812,7 +1830,7 @@
         "tags": ["Tracking links"], "operationId": "getTrackingLink", "summary": "Получить свою короткую ссылку",
         "description": "Архивная ссылка остаётся доступна прямым tenant-scoped чтением. Destination неизменяем и не имеет PATCH/PUT операции.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
-        "responses": {"200": {"description":"Короткая ссылка текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Короткая ссылка текущего пользователя.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-links/{id}/disable": {
@@ -1822,7 +1840,7 @@
         "description": "One-way transition с точным сильным If-Match. Отключённый код больше не перенаправляет и публично отвечает 410; повторное отключение возвращает conflict.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"200": {"description":"Отключённая версия ссылки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Отключённая версия ссылки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-links/{id}/archive": {
@@ -1832,7 +1850,7 @@
         "description": "One-way transition с точным сильным If-Match. Архив скрывает строку из списка и освобождает квоту, но существующий redirect продолжает работать; повторное архивирование возвращает conflict.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"200": {"description":"Архивная версия ссылки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Архивная версия ссылки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingLinkResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-analytics/summary": {
@@ -1841,7 +1859,7 @@
         "description": "Aggregate-first privacy-safe snapshot за включительный диапазон UTC-дней. Возвращает только счётчики без raw IP, User-Agent, visitor fingerprints или ciphertext.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"}],
-        "responses": {"200": {"description":"Согласованный aggregate/current snapshot.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Согласованный aggregate/current snapshot.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-analytics/timeseries": {
@@ -1850,7 +1868,7 @@
         "description": "UTC-day ordered aggregate/current snapshot без заполнения отсутствующих дней искусственными строками.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"}],
-        "responses": {"200": {"description":"Дневные privacy-safe счётчики.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsTimeseriesResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Дневные privacy-safe счётчики.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsTimeseriesResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-analytics/links": {
@@ -1859,7 +1877,7 @@
         "description": "Стабильный ascending identity cursor подписан и привязан к tenant и полному фильтру; mutable metric в cursor не входит.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"},{"$ref":"#/components/parameters/TrackingAnalyticsLimit"},{"$ref":"#/components/parameters/CursorQuery"}],
-        "responses": {"200": {"description":"Filter-bound cursor page по link identity.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsLinkListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Filter-bound cursor page по link identity.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsLinkListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-analytics/posts": {
@@ -1868,7 +1886,7 @@
         "description": "Страница immutable post/target attribution; snapshot продолжает отражать поддержанную цель после удаления live target.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"},{"$ref":"#/components/parameters/TrackingAnalyticsLimit"},{"$ref":"#/components/parameters/CursorQuery"}],
-        "responses": {"200": {"description":"Filter-bound cursor page по post/target identity.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Filter-bound cursor page по post/target identity.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-analytics/sources": {
@@ -1877,7 +1895,7 @@
         "description": "Возвращает canonical UTM values и только host для referer; path, query, IP literals и raw заголовки не раскрываются. Cursor сохраняет точную binary identity.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"},{"$ref":"#/components/parameters/TrackingAnalyticsLimit"},{"$ref":"#/components/parameters/CursorQuery"}],
-        "responses": {"200": {"description":"Filter-bound cursor page безопасных source dimensions.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsSourceListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Filter-bound cursor page безопасных source dimensions.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsSourceListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/tracking-analytics/geo": {
@@ -1886,7 +1904,7 @@
         "description": "Страны появляются с первого human click выбранного периода. Города возвращаются локальным GeoJSON только при не менее трёх human clicks; centroid округлён до 0,1°, внешних tile URL нет.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["tracking:read"],
         "parameters": [{"$ref":"#/components/parameters/TrackingAnalyticsFrom"},{"$ref":"#/components/parameters/TrackingAnalyticsTo"},{"$ref":"#/components/parameters/TrackingAnalyticsLinkId"},{"$ref":"#/components/parameters/TrackingAnalyticsPostId"},{"$ref":"#/components/parameters/TrackingAnalyticsNetwork"}],
-        "responses": {"200": {"description":"Coarse countries и local GeoJSON city features.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsGeoResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
+        "responses": {"200": {"description":"Coarse countries и local GeoJSON city features.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrackingAnalyticsGeoResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/media-content": {
@@ -1907,7 +1925,7 @@
         "tags": ["Media"], "operationId": "listMedia", "summary": "Получить страницу приватной медиатеки",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["media:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant-scoped cursor page без локальных путей.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page без локальных путей.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Media"], "operationId": "uploadMedia", "summary": "Загрузить файл в приватное хранилище",
@@ -1922,12 +1940,12 @@
       "get": {
         "tags": ["Media"], "operationId": "getMedia", "summary": "Получить метаданные своего медиа",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["media:read"],
-        "responses": {"200": {"description":"Санитизированные метаданные и короткие signed URLs.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Санитизированные метаданные и короткие signed URLs.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Media"], "operationId": "deleteMedia", "summary": "Удалить неиспользуемое медиа",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["media:write"],
-        "responses": {"204": {"description":"Запись и приватные bytes удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Запись и приватные bytes удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/media/{id}/content": {
@@ -1935,7 +1953,7 @@
       "get": {
         "tags": ["Media"], "operationId": "getMediaContent", "summary": "Скачать своё медиа по Bearer ownership",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["media:read"],
-        "responses": {"200": {"description":"Приватный бинарный файл с точным проверенным MIME, nosniff и no-store.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Content-Length":{"$ref":"#/components/headers/ContentLength"},"Cache-Control":{"$ref":"#/components/headers/PrivateNoStore"},"X-Content-Type-Options":{"$ref":"#/components/headers/NoSniff"},"Content-Disposition":{"$ref":"#/components/headers/ContentDisposition"}},"content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"video/mp4":{"schema":{"type":"string","format":"binary"}},"video/quicktime":{"schema":{"type":"string","format":"binary"}},"video/x-msvideo":{"schema":{"type":"string","format":"binary"}},"video/x-matroska":{"schema":{"type":"string","format":"binary"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Приватный бинарный файл с точным проверенным MIME, nosniff и no-store.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Content-Length":{"$ref":"#/components/headers/ContentLength"},"Cache-Control":{"$ref":"#/components/headers/PrivateNoStore"},"X-Content-Type-Options":{"$ref":"#/components/headers/NoSniff"},"Content-Disposition":{"$ref":"#/components/headers/ContentDisposition"}},"content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"video/mp4":{"schema":{"type":"string","format":"binary"}},"video/quicktime":{"schema":{"type":"string","format":"binary"}},"video/x-msvideo":{"schema":{"type":"string","format":"binary"}},"video/x-matroska":{"schema":{"type":"string","format":"binary"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts": {
@@ -1946,7 +1964,7 @@
           {"name": "status", "in": "query", "required": false, "schema": {"type": "string", "enum": ["all", "draft", "scheduled", "publishing", "published", "partial", "failed"], "default": "all"}},
           {"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}
         ],
-        "responses": {"200": {"description":"Tenant-scoped cursor page с полной композицией.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped cursor page с полной композицией.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Posts"], "operationId": "createPostDraft", "summary": "Создать транзакционный черновик",
@@ -1954,7 +1972,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostCreateRequest"}}}},
-        "responses": {"201": {"description":"Созданный либо точно воспроизведённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Созданный либо точно воспроизведённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/constraints": {
@@ -1962,7 +1980,7 @@
         "tags": ["Posts"], "operationId": "checkPostConstraints", "summary": "Проверить композицию до планирования или публикации",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostConstraintRequest"}}}},
-        "responses": {"200": {"description":"Полный per-network preflight без внешних вызовов.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostConstraintResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Полный per-network preflight без внешних вызовов.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostConstraintResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/{id}": {
@@ -1970,20 +1988,20 @@
       "get": {
         "tags": ["Posts"], "operationId": "getPost", "summary": "Получить свою публикацию",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
-        "responses": {"200": {"description":"Публикация с target snapshot и приватными media capabilities.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Публикация с target snapshot и приватными media capabilities.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Posts"], "operationId": "updatePostDraft", "summary": "Изменить актуальную версию draft",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostUpdateRequest"}}}},
-        "responses": {"200": {"description":"Атомарно обновлённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Атомарно обновлённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Posts"], "operationId": "deletePostDraft", "summary": "Удалить актуальную версию draft",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"204": {"description":"Draft, targets и связи media удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Draft, targets и связи media удалены.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/{id}/schedule": {
@@ -1994,7 +2012,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostScheduleRequest"}}}},
-        "responses": {"200": {"description":"Запланированная публикация.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Запланированная публикация.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/{id}/unschedule": {
@@ -2003,7 +2021,7 @@
         "tags": ["Posts"], "operationId": "unschedulePost", "summary": "Вернуть scheduled-публикацию в draft",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"200": {"description":"Публикация снята с расписания.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Публикация снята с расписания.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/{id}/publish": {
@@ -2014,7 +2032,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublicationPublishRequest"}}}},
-        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/{id}/retry": {
@@ -2025,7 +2043,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublicationRetryRequest"}}}},
-        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/posts/{id}/delete-everywhere": {
@@ -2036,7 +2054,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
-        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/plugin-publications/drafts": {
@@ -2046,7 +2064,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginDraftRequest"}}}},
-        "responses": {"201": {"description":"Созданный либо точно воспроизведённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Созданный либо точно воспроизведённый draft.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/plugin-publications/{id}/preflight": {
@@ -2056,7 +2074,7 @@
         "description": "Approval возвращается только для publishable snapshot, связан с точными project/post versions, content, нормализованной link, first_comment, изображениями комментария, режимом вложений и SHA-256 в медиатеке, всеми delivery options, overrides, media hashes, destinations, action и scheduled time и живёт 10 минут. Динамическая per-target tracking rewrite не может быть подтверждена точными байтами, поэтому включённый tracking блокирует approval.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:read"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginPreflightRequest"}}}},
-        "responses": {"200": {"description":"Inspectable snapshot; approval равен null при блокирующих ограничениях.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationPreflightResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Inspectable snapshot; approval равен null при блокирующих ограничениях.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationPreflightResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/plugin-publications/{id}/publish": {
@@ -2067,7 +2085,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginPublishRequest"}}}},
-        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"202": {"$ref": "#/components/responses/PublicationJobAccepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/plugin-publications/{id}/schedule": {
@@ -2078,7 +2096,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["posts:publish"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PluginScheduleRequest"}}}},
-        "responses": {"200": {"description":"Post переведён в scheduled либо ответ точно воспроизведён по Idempotency-Key.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Post переведён в scheduled либо ответ точно воспроизведён по Idempotency-Key.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PostResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/jobs": {
@@ -2090,7 +2108,7 @@
           {"name": "type", "in": "query", "required": false, "schema": {"type": "string", "enum": ["publish", "retry", "delete_everywhere"]}},
           {"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}
         ],
-        "responses": {"200": {"description":"Tenant-scoped история без lease и provider credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped история без lease и provider credentials.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/jobs/{job_id}": {
@@ -2098,7 +2116,7 @@
       "get": {
         "tags": ["Publication jobs"], "operationId": "getPublicationJob", "summary": "Получить своё задание и статусы целей",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["jobs:read"],
-        "responses": {"200": {"description":"Санитизированное состояние задания.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Санитизированное состояние задания.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicationJobResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/calendar": {
@@ -2112,7 +2130,7 @@
           {"$ref": "#/components/parameters/CursorQuery"},
           {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}}
         ],
-        "responses": {"200": {"description":"Chronological tenant-scoped cursor page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CalendarEventListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Chronological tenant-scoped cursor page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CalendarEventListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/analytics/summary": {
@@ -2125,7 +2143,7 @@
           {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
           {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
         ],
-        "responses": {"200": {"description":"Итоговые tenant-scoped метрики. available_metrics отличает полученный от провайдера ноль от недоступного показателя; синтетические значения не возвращаются.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Итоговые tenant-scoped метрики. available_metrics отличает полученный от провайдера ноль от недоступного показателя; синтетические значения не возвращаются.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummaryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/analytics/timeseries": {
@@ -2138,7 +2156,7 @@
           {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
           {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
         ],
-        "responses": {"200": {"description":"Дневные tenant-scoped метрики; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsTimeseriesResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Дневные tenant-scoped метрики; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsTimeseriesResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/analytics/networks": {
@@ -2151,7 +2169,7 @@
           {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
           {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
         ],
-        "responses": {"200": {"description":"Tenant-scoped breakdown; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNetworksResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped breakdown; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNetworksResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/analytics/audience": {
@@ -2164,7 +2182,7 @@
           {"$ref": "#/components/parameters/AnalyticsTimezone"}, {"$ref": "#/components/parameters/AnalyticsNetwork"},
           {"$ref": "#/components/parameters/AnalyticsAccountId"}, {"$ref": "#/components/parameters/AnalyticsGroupId"}
         ],
-        "responses": {"200": {"description":"Tenant-scoped audience snapshots; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsAudienceResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant-scoped audience snapshots; пустой набор — data: [].","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsAudienceResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/analytics/posts": {
@@ -2179,7 +2197,7 @@
           {"$ref": "#/components/parameters/CursorQuery"},
           {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}}
         ],
-        "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by engagement DESC, reach DESC, id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by engagement DESC, reach DESC, id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/analytics/vk-posts": {
@@ -2194,7 +2212,7 @@
           {"$ref": "#/components/parameters/CursorQuery"},
           {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}}
         ],
-        "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by published_at DESC, target_id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsVkPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant/filter-bound cursor page, ordered by published_at DESC, target_id DESC.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsVkPostListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks": {
@@ -2203,7 +2221,7 @@
         "description": "Cursor привязан к tenant. Неизвестные query-параметры отклоняются; secrets никогда не возвращаются.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
         "parameters": [{"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Webhook endpoints без secrets.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Webhook endpoints без secrets.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "post": {
         "tags": ["Webhooks"], "operationId": "createWebhook", "summary": "Создать HTTPS webhook endpoint",
@@ -2211,7 +2229,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebhookCreateRequest"}}}},
-        "responses": {"201": {"description":"Endpoint и одноразовый secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"201": {"description":"Endpoint и одноразовый secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks/{webhook_id}": {
@@ -2219,7 +2237,7 @@
       "get": {
         "tags": ["Webhooks"], "operationId": "getWebhook", "summary": "Получить webhook endpoint без secret",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
-        "responses": {"200": {"description":"Endpoint без secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Endpoint без secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "patch": {
         "tags": ["Webhooks"], "operationId": "updateWebhook", "summary": "Изменить endpoint, subscriptions или active state",
@@ -2227,13 +2245,13 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebhookUpdateRequest"}}}},
-        "responses": {"200": {"description":"Обновлённый endpoint.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Обновлённый endpoint.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       },
       "delete": {
         "tags": ["Webhooks"], "operationId": "deleteWebhook", "summary": "Удалить endpoint и delivery history",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
         "parameters": [{"$ref": "#/components/parameters/IfMatch"}],
-        "responses": {"204": {"description":"Endpoint удалён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"204": {"description":"Endpoint удалён.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "412": {"$ref": "#/components/responses/PreconditionFailed"}, "428": {"$ref": "#/components/responses/PreconditionRequired"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks/{webhook_id}/rotate-secret": {
@@ -2244,7 +2262,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
-        "responses": {"200": {"description":"Endpoint и новый одноразовый secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Endpoint и новый одноразовый secret.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"ETag":{"$ref":"#/components/headers/ETag"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks/{webhook_id}/test": {
@@ -2255,7 +2273,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
-        "responses": {"202": {"description":"Test delivery создана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"202": {"description":"Test delivery создана.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Location":{"$ref":"#/components/headers/Location"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks/{webhook_id}/deliveries": {
@@ -2265,7 +2283,7 @@
         "description": "Payload, raw response, endpoint secret и lease internals не возвращаются.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
         "parameters": [{"name": "status", "in": "query", "required": false, "schema": {"type": "string", "enum": ["pending", "delivering", "retry_wait", "succeeded", "failed"]}}, {"$ref": "#/components/parameters/CursorQuery"}, {"$ref": "#/components/parameters/LimitQuery"}],
-        "responses": {"200": {"description":"Tenant/endpoint-bound delivery page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Tenant/endpoint-bound delivery page.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryListResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks/{webhook_id}/deliveries/{delivery_id}": {
@@ -2273,7 +2291,7 @@
       "get": {
         "tags": ["Webhooks"], "operationId": "getWebhookDelivery", "summary": "Получить redacted delivery",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:read"],
-        "responses": {"200": {"description":"Redacted delivery metadata.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"200": {"description":"Redacted delivery metadata.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     },
     "/webhooks/{webhook_id}/deliveries/{delivery_id}/retry": {
@@ -2284,7 +2302,7 @@
         "security": [{"bearerAuth": []}], "x-required-scopes": ["webhooks:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmptyJsonObject"}}}},
-        "responses": {"202": {"description":"Delivery requeued.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "500": {"$ref": "#/components/responses/InternalError"}}
+        "responses": {"202": {"description":"Delivery requeued.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Idempotency-Replayed":{"$ref":"#/components/headers/IdempotencyReplayed"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookDeliveryResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
       }
     }
   },
@@ -2346,10 +2364,10 @@
       "ValidationError": {"description":"Строгая валидация запроса не пройдена.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "PreconditionFailed": {"description":"ETag больше не соответствует актуальной версии ресурса или версия публикации изменилась после preflight.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "PreconditionRequired": {"description":"Для изменения требуется заголовок If-Match.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
-      "RateLimited": {"description":"Rate limit превышен.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
+      "RateLimited": {"description":"Превышен лимит запросов. Выдержите паузу Retry-After в секундах. Для общей квоты X-RateLimit-Window указывает minute или hour, X-RateLimit-Minute-Remaining и X-RateLimit-Hour-Remaining показывают остатки.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"RateLimit-Limit":{"$ref":"#/components/headers/RateLimitLimit"},"RateLimit-Remaining":{"$ref":"#/components/headers/RateLimitRemaining"},"RateLimit-Reset":{"$ref":"#/components/headers/RateLimitReset"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "InternalError": {"description":"Redacted внутренняя ошибка.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
       "BadGateway": {"description":"Внешний provider временно недоступен; внутренние детали и credentials скрыты.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}},
-      "ServiceUnavailable": {"description":"Сервис временно недоступен; для dark rollout код problem response может быть feature_disabled.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
+      "ServiceUnavailable": {"description":"Сервис временно недоступен. Возможные коды — feature_disabled и rate_limiter_unavailable.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
     },
     "schemas": {
       "CalendarReadiness": {
@@ -3104,18 +3122,18 @@
       "Scope": {"type": "string", "enum": ["profile:read", "profile:write", "networks:read", "accounts:read", "accounts:write", "groups:read", "groups:write", "media:read", "media:write", "posts:read", "posts:write", "posts:publish", "calendar:read", "analytics:read", "jobs:read", "webhooks:read", "webhooks:write", "tracking:read", "tracking:write", "projects:read", "projects:write", "agency:read", "agency:write"]},
       "PersonalToken": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "prefix", "scopes", "status", "created_at", "last_used_at", "last_ip", "expires_at", "rotated_at", "revoked_at"],
-        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}}
+        "properties": {"vk_account_id": {"type": "integer", "minimum": 1, "maximum": 4294967295, "description": "ID одного активного подключения сообщества ВКонтакте в ВедиSMM. Привязку нельзя изменить."}, "id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}}
       },
       "PersonalTokenWithSecret": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "prefix", "scopes", "status", "created_at", "last_used_at", "last_ip", "expires_at", "rotated_at", "revoked_at", "token"],
-        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}, "token": {"type": "string", "readOnly": true}}
+        "properties": {"vk_account_id": {"type": "integer", "minimum": 1, "maximum": 4294967295, "description": "ID одного активного подключения сообщества ВКонтакте в ВедиSMM. Привязку нельзя изменить."}, "id": {"type": "integer"}, "name": {"type": "string"}, "prefix": {"type": "string"}, "scopes": {"type": "array", "items": {"$ref": "#/components/schemas/Scope"}}, "status": {"enum": ["active", "expired", "revoked"]}, "created_at": {"type": ["string", "null"], "format": "date-time"}, "last_used_at": {"type": ["string", "null"], "format": "date-time"}, "last_ip": {"type": ["string", "null"]}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "rotated_at": {"type": ["string", "null"], "format": "date-time"}, "revoked_at": {"type": ["string", "null"], "format": "date-time"}, "token": {"type": "string", "readOnly": true}}
       },
       "PersonalTokenResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PersonalToken"}}},
       "PersonalTokenSecretResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PersonalTokenWithSecret"}}},
       "PersonalTokenListResponse": {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/PersonalToken"}}}},
       "PersonalTokenCreateRequest": {
         "type": "object", "additionalProperties": false, "required": ["name", "scopes"],
-        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 21, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
+        "properties": {"vk_account_id": {"type": "integer", "minimum": 1, "maximum": 4294967295, "description": "ID одного активного подключения сообщества ВКонтакте в ВедиSMM. Привязку нельзя изменить."}, "name": {"type": "string", "minLength": 1, "maxLength": 120}, "scopes": {"type": "array", "minItems": 1, "maxItems": 21, "uniqueItems": true, "items": {"$ref": "#/components/schemas/Scope"}}, "expires_at": {"type": ["string", "null"], "format": "date-time"}}
       },
       "PersonalTokenUpdateRequest": {
         "type": "object", "additionalProperties": false, "minProperties": 1,

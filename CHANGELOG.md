@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.15.0] - 2026-12-19
+
+- Document per-user integration limits, HTTP 429 and retry timing, and include the community token schema from 1.14.0.
+
 ## [1.13.0] - 2026-12-17
 
 - Support the opt-in VK community message button via `vk_message_button` in OpenAPI 1.13.0.
