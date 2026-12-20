@@ -96,7 +96,7 @@ async function validateSnapshot(root) {
     }
   }
 
-  invariant(operations.length === 118, 'exactly 118 HTTP operations must exist');
+  invariant(operations.length === 119, 'exactly 119 HTTP operations must exist');
 
   const operationIds = operations.map(({ method, path, operation }) => {
     const operationId = operation?.operationId;
@@ -106,7 +106,7 @@ async function validateSnapshot(root) {
     );
     return operationId;
   });
-  invariant(new Set(operationIds).size === operations.length, 'all 118 operationId values must be unique');
+  invariant(new Set(operationIds).size === operations.length, 'all 119 operationId values must be unique');
 
   return {
     version: info.version,

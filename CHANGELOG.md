@@ -1,8 +1,8 @@
 # Changelog
 
-## [1.16.0] - 2026-12-20
+## [1.17.0] - 2026-12-20
 
-- Add getAnalyticsAudienceReport for per-network and per-account audience totals, changes and history (analytics:read, OpenAPI 1.16.0).
+- Add getAnalyticsAudienceReport for per-network and per-account audience totals, changes and history (analytics:read, OpenAPI 1.17.0).
 
 ## [1.15.0] - 2026-12-19
 

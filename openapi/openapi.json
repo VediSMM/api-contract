@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.16.0",
+    "version": "1.17.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят. Для запросов с Bearer действует общий лимит на пользователя вместе с MCP (120 за календарную минуту и 3000 за час). Необязательная метка X-VediSMM-Client используется для статистики SDK и плагинов.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -183,6 +183,37 @@
     }
   ],
   "paths": {
+    "/mobile/audience": {
+      "get": {
+        "tags": ["Mobile"],
+        "operationId": "getMobileAudience",
+        "summary": "Численность и изменение аудитории текущего кабинета",
+        "description": "Только пользовательская сессия. Текущий день UTC и предшествующие 7, 30 или 90 дней. Сумма подписок не равна уникальным людям. Для прироста сравниваются одни и те же объекты с замерами на обе даты. При отсутствии пары delta и percent равны null, при нулевой базе percent равен null.",
+        "security": [{"bearerAuth": []}],
+        "x-required-scopes": ["analytics:read"],
+        "parameters": [
+          {"$ref": "#/components/parameters/AnalyticsNetwork"},
+          {"$ref": "#/components/parameters/AnalyticsAccountId"},
+          {"name": "range", "in": "query", "schema": {"type": "integer", "enum": [7, 30, 90], "default": 30}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Только активные подключения текущего пользователя, без повторного подсчёта одного объекта.",
+            "headers": {"Request-Id": {"$ref": "#/components/headers/RequestId"}},
+            "content": {"application/json": {"schema": {
+              "type": "object", "additionalProperties": false, "required": ["data"],
+              "properties": {"data": {"$ref": "#/components/schemas/MobileAudienceReport"}}
+            }}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"},
+          "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+        }
+      }
+    },
     "/mobile/activity": {
       "get": {
         "tags": [
@@ -2478,6 +2509,81 @@
       "ServiceUnavailable": {"description":"Сервис временно недоступен. Возможные коды — feature_disabled и rate_limiter_unavailable.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"},"Retry-After":{"$ref":"#/components/headers/RetryAfter"}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/ApiProblem"}}}}
     },
     "schemas": {
+      "MobileAudienceReport": {
+        "type": "object", "additionalProperties": false,
+        "required": ["date", "overview", "series", "groups", "rows"],
+        "properties": {
+          "date": {"type": "string", "format": "date"},
+          "overview": {"$ref": "#/components/schemas/MobileAudienceOverview"},
+          "series": {"type": "array", "items": {"$ref": "#/components/schemas/MobileAudienceDay"}},
+          "groups": {"type": "array", "items": {"$ref": "#/components/schemas/MobileAudienceGroup"}},
+          "rows": {"type": "array", "items": {"$ref": "#/components/schemas/MobileAudienceAccount"}}
+        }
+      },
+      "MobileAudienceOverview": {
+        "type": "object", "additionalProperties": false,
+        "required": ["total", "objects", "observed", "changes"],
+        "properties": {
+          "total": {"type": ["integer", "null"], "minimum": 0},
+          "objects": {"type": "integer", "minimum": 0},
+          "observed": {"type": "integer", "minimum": 0},
+          "changes": {"$ref": "#/components/schemas/MobileAudienceChanges"}
+        }
+      },
+      "MobileAudienceGroup": {
+        "type": "object", "additionalProperties": false,
+        "required": ["network", "total", "objects", "observed", "changes"],
+        "properties": {
+          "network": {"type": "string"},
+          "total": {"type": ["integer", "null"], "minimum": 0},
+          "objects": {"type": "integer", "minimum": 0},
+          "observed": {"type": "integer", "minimum": 0},
+          "changes": {"$ref": "#/components/schemas/MobileAudienceChanges"}
+        }
+      },
+      "MobileAudienceAccount": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "title", "network", "supported", "last", "latest", "total", "objects", "observed", "changes"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 1},
+          "title": {"type": "string"},
+          "network": {"type": "string"},
+          "supported": {"type": "boolean"},
+          "last": {"type": ["string", "null"], "format": "date"},
+          "latest": {"type": ["integer", "null"], "minimum": 0},
+          "total": {"type": ["integer", "null"], "minimum": 0},
+          "objects": {"type": "integer", "minimum": 0},
+          "observed": {"type": "integer", "minimum": 0},
+          "changes": {"$ref": "#/components/schemas/MobileAudienceChanges"}
+        }
+      },
+      "MobileAudienceDay": {
+        "type": "object", "additionalProperties": false,
+        "required": ["date", "total", "observed"],
+        "properties": {
+          "date": {"type": "string", "format": "date"},
+          "total": {"type": ["integer", "null"], "minimum": 0},
+          "observed": {"type": "integer", "minimum": 0}
+        }
+      },
+      "MobileAudienceChanges": {
+        "type": "object", "additionalProperties": false,
+        "required": ["1", "7", "30"],
+        "properties": {
+          "1": {"$ref": "#/components/schemas/MobileAudienceChange"},
+          "7": {"$ref": "#/components/schemas/MobileAudienceChange"},
+          "30": {"$ref": "#/components/schemas/MobileAudienceChange"}
+        }
+      },
+      "MobileAudienceChange": {
+        "type": "object", "additionalProperties": false,
+        "required": ["paired", "delta", "percent"],
+        "properties": {
+          "paired": {"type": "integer", "minimum": 0},
+          "delta": {"type": ["integer", "null"]},
+          "percent": {"type": ["number", "null"]}
+        }
+      },
       "CalendarReadiness": {
         "type": "object",
         "additionalProperties": false,
