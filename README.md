@@ -11,7 +11,7 @@ with two to ten photos and no video. Omit the field on PATCH to keep the
 saved choice. Read `options.vk_photo_layout` on the post and check
 `vk_photo_layout` in the preflight response before confirming publication.
 
-Version 1.16.0 includes calendar readiness, CSV preview and commit, recovery of
+Version 1.17.0 includes calendar readiness, CSV preview and commit, recovery of
 confirmed missed copies, and the current project, story and tracking contracts.
 Use the calendar before a scheduled deadline and advance a CSV plan only after
 a successful preview. Recover only a destination the platform recorded as
@@ -54,7 +54,7 @@ After each successful community wall post, a separate story links to that post. 
 
 Use `comments_disabled_for` with `["vk","ok"]` to close comments on selected networks. Omit the first comment there. For a VK carousel, `vk_photo_crops` takes one rectangle per selected photo, for example `[{"media_id":31,"x":0,"y":0,"width":10000,"height":8000}]`. Coordinates start at the top left, in ten-thousandths of each original dimension. Send [] on PATCH to reset either list.
 
-[All 118 operations, parameters, permissions and responses](https://vedismm.ru/docs/api) include VK post analytics and mobile activity, comments, thread details and replies.
+[All 119 operations, parameters, permissions and responses](https://vedismm.ru/docs/api) include VK post analytics and mobile activity, comments, thread details and replies.
 
 ## VK community message button
 
@@ -63,3 +63,5 @@ Send `"vk_message_button": true` at the top level of a constraint check or draft
 ## Audience report
 
 Use `getAnalyticsAudienceReport` under analytics with `analytics:read`. Example request `GET /api/v1/analytics/audience-report?days=30&limit=20&page=1`. Optionally filter by `network` and `account_id`. Read today's UTC totals from `data.overview` and `groups`, latest account readings from `rows` and 7, 30 or 90 days of history including both boundaries from `series`. While `has_more` is true, increment `page` for more accounts. Never sum page summaries. `null` means unavailable. Changes over 1, 7 and 30 days compare objects measured on both dates.
+
+Use `/analytics/audience-report` for integrations. The `/mobile/audience` endpoint requires a mobile app session.
