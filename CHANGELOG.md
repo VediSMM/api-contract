@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.16.0] - 2026-12-20
+
+- Add getAnalyticsAudienceReport for per-network and per-account audience totals, changes and history (analytics:read, OpenAPI 1.16.0).
+
 ## [1.15.0] - 2026-12-19
 
 - Document per-user integration limits, HTTP 429 and retry timing, and include the community token schema from 1.14.0.
