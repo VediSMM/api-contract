@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.17.0",
+    "version": "1.17.1",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят. Для запросов с Bearer действует общий лимит на пользователя вместе с MCP (120 за календарную минуту и 3000 за час). Необязательная метка X-VediSMM-Client используется для статистики SDK и плагинов.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -1670,7 +1670,7 @@
     "/connection-sessions": {
       "post": {
         "tags": ["Connections"], "operationId": "startAccountConnection", "summary": "Начать OAuth или ручное подключение",
-        "description": "Idempotency-Key обязателен. Credentials и PKCE-контекст хранятся только в зашифрованном виде; OAuth state — также отдельным SHA-256.",
+        "description": "Передайте Idempotency-Key. Для ручного подключения ВК нужен ключ сообщества с правом «Стена». Если указан community, он должен совпадать с владельцем ключа. Без community сервер определит сообщество по ключу. Данные доступа и контекст PKCE хранятся в зашифрованном виде.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["accounts:write"],
         "parameters": [{"$ref": "#/components/parameters/IdempotencyKey"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConnectionStartRequest"}}}},
