@@ -11,7 +11,7 @@ with two to ten photos and no video. Omit the field on PATCH to keep the
 saved choice. Read `options.vk_photo_layout` on the post and check
 `vk_photo_layout` in the preflight response before confirming publication.
 
-Version 1.18.0 includes calendar readiness, CSV preview and commit, recovery of
+Version 1.19.0 includes calendar readiness, CSV preview and commit, recovery of
 confirmed missed copies, and the current project, story and tracking contracts.
 Use the calendar before a scheduled deadline and advance a CSV plan only after
 a successful preview. Recover only a destination the platform recorded as
@@ -67,6 +67,10 @@ Use `getAnalyticsAudienceReport` under analytics with `analytics:read`. Example 
 Use `/analytics/audience-report` for integrations. The `/mobile/audience` endpoint requires a mobile app session.
 
 <!-- vedismm:begin -->
+## Read-only analytics for one VK community
+
+Use an owner session with `createPersonalToken`. Pass `vk_account_id` from `listAccounts` and only `analytics:read` in `scopes`. The token permits `getAnalyticsAudienceReport` and `listAnalyticsVkPosts` for that connection only. Omit `account_id` and `group_id`. Use a separate publishing token. [REST examples](https://vedismm.ru/docs/api#vk-analytics-token)
+
 ## Agency client sites
 
 Ask the owner to enable ChatGPT and API under agency access. In the agency client list choose Site token. Use it as the server-side Bearer token for this site only. Isolate configuration per client. Check destinations and start with a draft. Reset stored destination, project and post IDs when switching clients. Stop queued retries after revocation and obtain a new token after renewed consent. Never send credentials to chat or browser code.
