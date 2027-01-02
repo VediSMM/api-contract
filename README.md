@@ -11,7 +11,7 @@ with two to ten photos and no video. Omit the field on PATCH to keep the
 saved choice. Read `options.vk_photo_layout` on the post and check
 `vk_photo_layout` in the preflight response before confirming publication.
 
-Version 1.18.0 includes calendar readiness, CSV preview and commit, recovery of
+Version 1.20.0 includes calendar readiness, CSV preview and commit, recovery of
 confirmed missed copies, and the current project, story and tracking contracts.
 Use the calendar before a scheduled deadline and advance a CSV plan only after
 a successful preview. Recover only a destination the platform recorded as
@@ -54,7 +54,7 @@ After each successful community wall post, a separate story links to that post. 
 
 Use `comments_disabled_for` with `["vk","ok"]` to close comments on selected networks. Omit the first comment there. For a VK carousel, `vk_photo_crops` takes one rectangle per selected photo, for example `[{"media_id":31,"x":0,"y":0,"width":10000,"height":8000}]`. Coordinates start at the top left, in ten-thousandths of each original dimension. Send [] on PATCH to reset either list.
 
-[All 119 operations, parameters, permissions and responses](https://vedismm.ru/docs/api) include VK post analytics and mobile activity, comments, thread details and replies.
+[All 126 operations, parameters, permissions and responses](https://vedismm.ru/docs/api) include VK post analytics and mobile activity, comments, thread details and replies.
 
 ## VK community message button
 
@@ -67,6 +67,10 @@ Use `getAnalyticsAudienceReport` under analytics with `analytics:read`. Example 
 Use `/analytics/audience-report` for integrations. The `/mobile/audience` endpoint requires a mobile app session.
 
 <!-- vedismm:begin -->
+## Read-only analytics for one VK community
+
+Use an owner session with `createPersonalToken`. Pass `vk_account_id` from `listAccounts` and only `analytics:read` in `scopes`. The token permits `getAnalyticsAudienceReport` and `listAnalyticsVkPosts` for that connection only. Omit `account_id` and `group_id`. Use a separate publishing token. [REST examples](https://vedismm.ru/docs/api#vk-analytics-token)
+
 ## Agency client sites
 
 Ask the owner to enable ChatGPT and API under agency access. In the agency client list choose Site token. Use it as the server-side Bearer token for this site only. Isolate configuration per client. Check destinations and start with a draft. Reset stored destination, project and post IDs when switching clients. Stop queued retries after revocation and obtain a new token after renewed consent. Never send credentials to chat or browser code.
@@ -82,4 +86,8 @@ All integrations in a workspace share 120 requests per minute and 3000 per hour.
 ## Threads
 
 When Threads is available, use OAuth. Read `token_expires_at` and `recommended_action` from `listAccounts`. For `reconnect`, ask the owner to sign in again. Check the job and the individual target for publication confirmation. A container ID alone cannot confirm success. If the outcome is unknown, check the profile before retrying.
+
+## RSS and Atom
+
+Use an owner token with `posts:read` to call `POST /api/v1/rss/preview`. Include the source ID and current version for edits. Show examples, mode, schedule and targets. After approval send the same settings and single-use `preview_token` within 15 minutes to `POST /api/v1/rss/sources` or `PUT /api/v1/rss/sources/{id}`. Existing entries are skipped. Writes require `posts:write`, `posts:publish` and a fresh Idempotency-Key per action. Reuse the key only to retry the same request after transport failure. To pause, send JSON containing `version` to `POST /api/v1/rss/sources/{id}/pause`. On conflict read the source again and confirm changes.
 <!-- vedismm:end -->

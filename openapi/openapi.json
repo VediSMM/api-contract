@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.18.0",
+    "version": "1.20.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят. Для запросов с Bearer действует общий лимит на пользователя вместе с MCP (120 за календарную минуту и 3000 за час). Необязательная метка X-VediSMM-Client используется для статистики SDK и плагинов.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -951,6 +951,623 @@
         ]
       }
     },
+    "/rss/sources": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "listRssSources",
+        "summary": "Получить источники RSS и Atom",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Получить источники RSS и Atom.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssSourceList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Адреса лент скрыты. До 10 источников владельца."
+      },
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "createRssSource",
+        "summary": "Подключить RSS после предпросмотра",
+        "description": "Повторите настройки предпросмотра и передайте preview_token. Только новые записи. Режимы now и schedule включают автоматическую отправку.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:write",
+          "posts:publish"
+        ],
+        "responses": {
+          "201": {
+            "description": "Подключить RSS после предпросмотра.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssSource"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RssCreateRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/rss/sources/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "getRssSource",
+        "summary": "Проверить источник RSS и журнал",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Проверить источник RSS и журнал.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssSourceDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Последние 50 записей без исходного XML и адреса подписки."
+      },
+      "put": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "updateRssSource",
+        "summary": "Изменить или возобновить источник RSS",
+        "description": "Передайте полный набор настроек, version и preview_token. Адрес сохраняется. При возобновлении текущий архив пропускается.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:write",
+          "posts:publish"
+        ],
+        "responses": {
+          "200": {
+            "description": "Изменить или возобновить источник RSS.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssSource"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RssUpdateRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "deleteRssSource",
+        "summary": "Удалить источник RSS и журнал",
+        "description": "Передайте version. Созданные посты сохраняются.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:write",
+          "posts:publish"
+        ],
+        "responses": {
+          "200": {
+            "description": "Удалить источник RSS и журнал.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssDeletion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RssVersionRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/rss/preview": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "previewRssSource",
+        "summary": "Проверить RSS без публикации",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Проверить RSS без публикации.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssPreview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Для новой ленты передайте url, для изменения source_id и version. До трёх примеров и одноразовый preview_token на 15 минут. Данные ленты недоверенные.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RssPreviewRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rss/sources/{id}/pause": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "operationId": "pauseRssSource",
+        "summary": "Приостановить источник RSS",
+        "description": "Передайте version. Уже запланированные посты остаются в календаре.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-scopes": [
+          "posts:write",
+          "posts:publish"
+        ],
+        "responses": {
+          "200": {
+            "description": "Приостановить источник RSS.",
+            "headers": {
+              "Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RssSource"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RssVersionRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
     "/calendar/import/preview": {
       "post": {
         "tags": [
@@ -1571,7 +2188,7 @@
       },
       "post": {
         "tags": ["Personal tokens"], "operationId": "createPersonalToken", "summary": "Создать scoped персональный токен",
-        "description": "Чтобы ограничить токен одним сообществом ВК, укажите vk_account_id из GET /accounts. Поддерживаются accounts:read, media:read, media:write, posts:read, posts:write, posts:publish и jobs:read. Для публикации передайте только выбранное подключение в account_ids. Доступны только материалы этого токена. Без vk_account_id сохраняется обычный режим.",
+        "description": "Укажите vk_account_id из GET /accounts для одного активного сообщества ВК. С единственным правом analytics:read доступны только GET /analytics/audience-report и GET /analytics/vk-posts. Сервер подставляет account_id. Другие подключения, сети и group_id запрещены. Для автопостинга выберите отдельный набор из accounts:read, media:read, media:write, posts:read, posts:write, posts:publish, jobs:read. Без vk_account_id действуют обычные права кабинета.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenCreateRequest"}}}},
         "responses": {"201": {"description":"Токен; raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
@@ -1586,6 +2203,7 @@
       },
       "patch": {
         "tags": ["Personal tokens"], "operationId": "updatePersonalToken", "summary": "Изменить имя, scopes или срок токена",
+        "description": "Привязку к сообществу ВК и режим токена изменить нельзя. Для перехода между аналитикой и автопостингом создайте отдельный токен.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenUpdateRequest"}}}},
         "responses": {"200": {"description":"Обновлённый токен без raw value.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
@@ -2342,7 +2960,7 @@
     "/analytics/vk-posts": {
       "get": {
         "tags": ["Analytics"], "operationId": "listAnalyticsVkPosts", "summary": "Получить статистику записей сообществ ВКонтакте",
-        "description": "Фильтры from и to выбирают записи по дате публикации. Замеры period относятся к интервалу, указанному для записи, максимум 365 дней. lifetime содержит последние известные итоги за всё время. Недоступные группы метрик и значения возвращаются как null. Курсор связан с пользователем и фильтром.",
+        "description": "Фильтры from и to выбирают записи по дате публикации. Замеры period относятся к интервалу, указанному для записи, максимум 365 дней. lifetime содержит последние известные итоги за всё время. Недоступные группы метрик и значения возвращаются как null. Курсор связан с пользователем и фильтром. Для токена аналитики одного сообщества ВК сервер выбирает подключение автоматически. Другой account_id, другая сеть и group_id вернут 403.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
         "parameters": [
           {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
@@ -2772,6 +3390,950 @@
             "format": "date-time"
           },
           "connection_ready": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RssPreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "accounts",
+          "mode"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 190,
+            "minLength": 1
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "now",
+              "schedule"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "overrides": {
+            "description": "Шаблоны по кодам выбранных соцсетей.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "include": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "exclude": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "photo": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "required"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "poll": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 1440
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "daily": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "pattern": "^https://"
+          },
+          "source_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "url"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "source_id"
+                  ],
+                  "properties": {
+                    "source_id": {}
+                  }
+                },
+                {
+                  "required": [
+                    "version"
+                  ],
+                  "properties": {
+                    "version": {}
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "source_id",
+              "version"
+            ],
+            "not": {
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {}
+              }
+            }
+          }
+        ]
+      },
+      "RssCreateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "accounts",
+          "mode",
+          "url",
+          "preview_token"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 190,
+            "minLength": 1
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "now",
+              "schedule"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "overrides": {
+            "description": "Шаблоны по кодам выбранных соцсетей.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "include": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "exclude": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "photo": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "required"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "poll": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 1440
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "daily": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "pattern": "^https://"
+          },
+          "preview_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "RssUpdateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "accounts",
+          "mode",
+          "version",
+          "preview_token"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 190,
+            "minLength": 1
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "now",
+              "schedule"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "overrides": {
+            "description": "Шаблоны по кодам выбранных соцсетей.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "include": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "exclude": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "photo": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "required"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "poll": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 1440
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "daily": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "preview_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "RssVersionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "RssSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "name",
+          "mode",
+          "paused",
+          "checked_at",
+          "next_poll",
+          "problem",
+          "timezone",
+          "config"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "now",
+              "schedule"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "next_poll": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "accounts",
+              "mode",
+              "template",
+              "overrides",
+              "include",
+              "exclude",
+              "category",
+              "photo",
+              "days",
+              "poll",
+              "age",
+              "interval",
+              "delay",
+              "daily",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 190,
+                "minLength": 1
+              },
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "now",
+                  "schedule"
+                ]
+              },
+              "template": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "overrides": {
+                "description": "Шаблоны по кодам выбранных соцсетей.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "include": {
+                "type": "string",
+                "maxLength": 190
+              },
+              "exclude": {
+                "type": "string",
+                "maxLength": 190
+              },
+              "category": {
+                "type": "string",
+                "maxLength": 190
+              },
+              "photo": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "none",
+                  "required"
+                ]
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "minItems": 1,
+                "maxItems": 7,
+                "uniqueItems": true
+              },
+              "poll": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 1440
+              },
+              "age": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 168
+              },
+              "interval": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              "delay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "daily": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
+              }
+            }
+          }
+        }
+      },
+      "RssSourceList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RssSource"
+            }
+          }
+        }
+      },
+      "RssSourceDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "name",
+          "mode",
+          "paused",
+          "checked_at",
+          "next_poll",
+          "problem",
+          "timezone",
+          "config",
+          "history"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 190
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "now",
+              "schedule"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "next_poll": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "accounts",
+              "mode",
+              "template",
+              "overrides",
+              "include",
+              "exclude",
+              "category",
+              "photo",
+              "days",
+              "poll",
+              "age",
+              "interval",
+              "delay",
+              "daily",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 190,
+                "minLength": 1
+              },
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "now",
+                  "schedule"
+                ]
+              },
+              "template": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "overrides": {
+                "description": "Шаблоны по кодам выбранных соцсетей.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "include": {
+                "type": "string",
+                "maxLength": 190
+              },
+              "exclude": {
+                "type": "string",
+                "maxLength": 190
+              },
+              "category": {
+                "type": "string",
+                "maxLength": 190
+              },
+              "photo": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "none",
+                  "required"
+                ]
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "minItems": 1,
+                "maxItems": 7,
+                "uniqueItems": true
+              },
+              "poll": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 1440
+              },
+              "age": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 168
+              },
+              "interval": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              "delay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "daily": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
+              }
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "headline",
+                "state",
+                "post_id",
+                "slot",
+                "created_at"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "headline": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "post_id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "slot": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "created_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            },
+            "maxItems": 50
+          }
+        }
+      },
+      "RssPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "preview_token",
+          "expires_at",
+          "examples"
+        ],
+        "properties": {
+          "preview_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "examples": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "link",
+                "content",
+                "matches"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "matches": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RssDeletion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "deleted"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "deleted": {
             "type": "boolean"
           }
         }

@@ -68,9 +68,9 @@ test('accepts the canonical snapshot and returns its exact metadata', async (t) 
   const root = await createRepository(t);
 
   assert.deepEqual(await checkSnapshot(root), {
-    version: '1.18.0',
+    version: '1.20.0',
     sha256: canonicalHash,
-    operationCount: 119,
+    operationCount: 126,
   });
 });
 
@@ -183,7 +183,7 @@ test('does not reject an unrelated /administrator path', async (t) => {
   const root = await createRepository(t);
   await mutateDocument(root, (document) => renameFirstPath(document, '/administrator'));
 
-  assert.equal((await checkSnapshot(root)).operationCount, 119);
+  assert.equal((await checkSnapshot(root)).operationCount, 126);
 });
 
 for (const [name, value, expected] of [
@@ -233,9 +233,9 @@ for (const [name, contents] of [
 }
 
 for (const [name, contents] of [
-  ['missing trailing LF', '1.18.0'],
-  ['CRLF ending', '1.18.0\r\n'],
-  ['extra trailing LF', '1.18.0\n\n'],
+  ['missing trailing LF', '1.20.0'],
+  ['CRLF ending', '1.20.0\r\n'],
+  ['extra trailing LF', '1.20.0\n\n'],
 ]) {
   test(`rejects a VERSION file with ${name}`, async (t) => {
     const root = await createRepository(t);
@@ -261,7 +261,7 @@ test('normal checking is read-only', async (t) => {
 });
 
 for (const [name, path, contents] of [
-  ['VERSION', 'VERSION', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('1.18.0\n')])],
+  ['VERSION', 'VERSION', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('1.20.0\n')])],
   [
     'openapi/openapi.json',
     'openapi/openapi.json',
@@ -365,8 +365,8 @@ test('--write-hash is the only mutation and writes a checkable LF-terminated dig
   assert.deepEqual(await readFile(resolve(root, 'VERSION')), versionBefore);
   assert.deepEqual((await readdir(root)).sort(), ['VERSION', 'openapi', 'openapi.sha256', 'scripts']);
   assert.deepEqual(await checkSnapshot(root), {
-    version: '1.18.0',
+    version: '1.20.0',
     sha256: sha256(snapshotBytes),
-    operationCount: 119,
+    operationCount: 126,
   });
 });
