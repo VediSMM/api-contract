@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ВедиSMM Public API",
-    "version": "1.18.0",
+    "version": "1.19.0",
     "description": "Пользовательский JSON API для headless-аутентификации, профиля, подключённых соцсетей, групп аккаунтов, серверных проектов, приватных медиа и версионированных публикаций. Агентские аккаунты управляют приглашениями и доступом; работа с контентом клиентов ведётся в веб-кабинете. Административные операции в этот контракт не входят. Для запросов с Bearer действует общий лимит на пользователя вместе с MCP (120 за календарную минуту и 3000 за час). Необязательная метка X-VediSMM-Client используется для статистики SDK и плагинов.",
     "contact": {"name": "ВедиSMM API Support", "email": "support@vedismm.ru"},
     "license": {
@@ -1571,7 +1571,7 @@
       },
       "post": {
         "tags": ["Personal tokens"], "operationId": "createPersonalToken", "summary": "Создать scoped персональный токен",
-        "description": "Чтобы ограничить токен одним сообществом ВК, укажите vk_account_id из GET /accounts. Поддерживаются accounts:read, media:read, media:write, posts:read, posts:write, posts:publish и jobs:read. Для публикации передайте только выбранное подключение в account_ids. Доступны только материалы этого токена. Без vk_account_id сохраняется обычный режим.",
+        "description": "Укажите vk_account_id из GET /accounts для одного активного сообщества ВК. С единственным правом analytics:read доступны только GET /analytics/audience-report и GET /analytics/vk-posts. Сервер подставляет account_id. Другие подключения, сети и group_id запрещены. Для автопостинга выберите отдельный набор из accounts:read, media:read, media:write, posts:read, posts:write, posts:publish, jobs:read. Без vk_account_id действуют обычные права кабинета.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenCreateRequest"}}}},
         "responses": {"201": {"description":"Токен; raw value присутствует только в этом ответе.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenSecretResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
@@ -1586,6 +1586,7 @@
       },
       "patch": {
         "tags": ["Personal tokens"], "operationId": "updatePersonalToken", "summary": "Изменить имя, scopes или срок токена",
+        "description": "Привязку к сообществу ВК и режим токена изменить нельзя. Для перехода между аналитикой и автопостингом создайте отдельный токен.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["profile:write"],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonalTokenUpdateRequest"}}}},
         "responses": {"200": {"description":"Обновлённый токен без raw value.","headers":{"Request-Id":{"$ref":"#/components/headers/RequestId"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PersonalTokenResponse"}}}}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "403": {"$ref": "#/components/responses/Forbidden"}, "404": {"$ref": "#/components/responses/NotFound"}, "409": {"$ref": "#/components/responses/Conflict"}, "413": {"$ref": "#/components/responses/PayloadTooLarge"}, "415": {"$ref": "#/components/responses/UnsupportedMediaType"}, "422": {"$ref": "#/components/responses/ValidationError"}, "429": {"$ref": "#/components/responses/RateLimited"}, "500": {"$ref": "#/components/responses/InternalError"}, "503": {"$ref": "#/components/responses/ServiceUnavailable"}}
@@ -2342,7 +2343,7 @@
     "/analytics/vk-posts": {
       "get": {
         "tags": ["Analytics"], "operationId": "listAnalyticsVkPosts", "summary": "Получить статистику записей сообществ ВКонтакте",
-        "description": "Фильтры from и to выбирают записи по дате публикации. Замеры period относятся к интервалу, указанному для записи, максимум 365 дней. lifetime содержит последние известные итоги за всё время. Недоступные группы метрик и значения возвращаются как null. Курсор связан с пользователем и фильтром.",
+        "description": "Фильтры from и to выбирают записи по дате публикации. Замеры period относятся к интервалу, указанному для записи, максимум 365 дней. lifetime содержит последние известные итоги за всё время. Недоступные группы метрик и значения возвращаются как null. Курсор связан с пользователем и фильтром. Для токена аналитики одного сообщества ВК сервер выбирает подключение автоматически. Другой account_id, другая сеть и group_id вернут 403.",
         "security": [{"bearerAuth": []}], "x-required-scopes": ["analytics:read"],
         "parameters": [
           {"$ref": "#/components/parameters/AnalyticsFrom"}, {"$ref": "#/components/parameters/AnalyticsTo"},
